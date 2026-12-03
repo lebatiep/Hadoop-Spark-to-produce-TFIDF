@@ -1,0 +1,62 @@
+@startuml
+title Sequence Diagram 1 - End-to-End Wikipedia Crawl to Merged TF-IDF
+autonumber
+actor "User / CLI" as User
+participant ":SparkDriver" as Driver
+participant ":CrawlerWorkers" as Crawler
+participant ":WikipediaServer" as Wiki
+participant ":HDFSNameNode" as NN
+participant ":HDFSDataNodes" as DN
+participant ":SparkExecutors" as Exec
+participant ":SearchUI" as UI
+
+User -> Driver : submitPipeline("urls.txt")
+activate Driver
+Driver -> Driver : canonicalizeAndDeduplicateURLs()
+Driver -> Crawler : parallelizeURLs(uniqueURLs, k slices)
+activate Crawler
+
+par Parallel Crawling on Workers
+  loop each URL in partition
+    Crawler -> Wiki : GET /wiki/{slug} (User-Agent, timeout=10s)
+    alt 200 OK
+      Wiki --> Crawler : rawHTML
+      Crawler -> Crawler : stripHTML_Tokenize_RemoveStopwords()
+    else 429 / Timeout
+      Wiki --> Crawler : Transient Error
+      Crawler -> Crawler : exponentialBackoffRetry(max=3)
+    else 404 Not Found
+      Wiki --> Crawler : 404
+      Crawler -> Crawler : skipAndLog()
+    end
+  end
+end
+
+Crawler -> NN : create("/data/clean/part-*.jsonl", repl=2)
+NN --> Crawler : DataNode pipeline targets
+Crawler -> DN : writeBlocks(CleanDocument JSONL)
+DN --> Crawler : ackReplicated
+deactivate Crawler
+
+Driver -> NN : getBlockLocations("/data/clean")
+NN --> Driver : hostLocations (Data Locality)
+Driver -> Exec : submitSparkTFIDFDAG()
+activate Exec
+Exec -> DN : readLocalBlocks()
+DN --> Exec : CleanDocument stream
+Exec -> Exec : computeTF -> Broadcast(N) -> Shuffle DF -> computeIDF
+Exec -> Exec : mergeGlobalTFIDFAcrossPages()
+Exec -> DN : write("/output/merged_tfidf")
+DN --> Exec : ackSaved
+Exec --> Driver : jobMetrics
+deactivate Exec
+Driver --> User : Completed!
+deactivate Driver
+
+User -> UI : query("mapreduce")
+activate UI
+UI -> DN : read("/output/merged_tfidf")
+DN --> UI : topPages + mergedScore
+UI --> User : renderResults()
+deactivate UI
+@enduml

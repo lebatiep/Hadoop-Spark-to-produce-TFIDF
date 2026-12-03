@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USTH Distributed Systems - Bộ Sơ Đồ Kiến Trúc & StarUML (Hadoop Spark TF-IDF)</title>
+  <script type="module">
+    import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'default',
+      securityLevel: 'loose',
+      flowchart: { htmlLabels: false, curve: 'basis' },
+      sequence: { actorMargin: 50, messageMargin: 35, mirrorActors: false }
+    });
+  </script>
+  <style>
+    :root {
+      --usth-red: #8B0000;
+      --navy: #1B365D;
+      --bg: #F4F6F9;
+      --card: #FFFFFF;
+      --border: #D8E0EA;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: #1f2937;
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, var(--usth-red), var(--navy));
+      color: #fff;
+      padding: 28px 40px;
+    }
+    header h1 { margin: 0 0 8px 0; font-size: 24px; }
+    header p { margin: 0; opacity: 0.92; font-size: 14px; }
+    .container { max-width: 1360px; margin: 24px auto; padding: 0 24px 60px; }
+    .slide-map {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .slide-map h2 { margin-top: 0; color: var(--navy); font-size: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; }
+    th { background: var(--navy); color: #fff; }
+    tr:nth-child(even) { background: #f9fbfd; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #e8eef7;
+      color: var(--navy);
+    }
+    .diagram-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+    .card-top h3 { margin: 0 0 4px 0; color: var(--usth-red); font-size: 18px; }
+    .card-top p { margin: 0; font-size: 13.5px; color: #4b5563; }
+    .actions { display: flex; gap: 8px; flex-shrink: 0; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--navy);
+      background: var(--navy);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    button.secondary { background: #fff; color: var(--navy); }
+    button:hover { opacity: 0.9; }
+    .canvas-wrap {
+      overflow-x: auto;
+      background: #fff;
+      padding: 16px;
+      border-radius: 8px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Bộ Sơ Đồ Kiến Trúc & StarUML — Topic 2: Hadoop Spark to Produce TF-IDF</h1>
+    <p>Môn: Distributed Systems (USTH – TS. Trần Giang Sơn) | Công cụ xuất ảnh PNG 3x HD & SVG trực tiếp cho 20 Slides thuyết trình của nhóm 7 người</p>
+  </header>
+
+  <div class="container">
+    <div class="slide-map">
+      <h2>Phân Bổ 20 Slides Thuyết Trình Cho Cả 7 Thành Viên (Cấu Trúc What – Why – How)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Slides</th>
+            <th>Mạch nội dung</th>
+            <th>Phụ trách</th>
+            <th>Sơ đồ chèn lên Slide</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><b>Slides 1 – 3</b></td><td><b>WHAT & WHY</b>: Bài toán Merged TF-IDF trên Wikipedia & động lực phân tán</td><td><span class="badge">Nhật Nguyễn</span></td><td>Sơ đồ 3 (Tổng quan luồng End-to-End)</td></tr>
+          <tr><td><b>Slides 4 – 5</b></td><td><b>HOW – Infra & HDFS</b>: Cụm Docker Linux, HDFS Replication & Data Locality</td><td><span class="badge">Thượng Hải</span></td><td>Sơ đồ 1 (Deployment) & Sơ đồ 2 (Component)</td></tr>
+          <tr><td><b>Slides 6 – 7</b></td><td><b>HOW – Ingestion</b>: Distributed Crawler, khử trùng URL & xử lý lỗi mạng</td><td><span class="badge">Đoàn Việt</span></td><td>Sơ đồ 3 (Pha Crawl) & Sơ đồ 4 (Activity Crawler)</td></tr>
+          <tr><td><b>Slides 8 – 9</b></td><td><b>HOW – Preprocessing</b>: Bóc HTML Wikipedia, NLP Tokenizer & Data Contract</td><td><span class="badge">Vũ Huyền</span></td><td>Sơ đồ 5 (Class & Data Schema)</td></tr>
+          <tr><td><b>Slides 10 – 12</b></td><td><b>HOW – Spark Core</b>: Công thức TF-IDF, RDD DAG, Map-side Combiner & Broadcast N</td><td><span class="badge">Tiệp</span></td><td>Sơ đồ 6 (Sequence Spark DAG & Shuffle)</td></tr>
+          <tr><td><b>Slides 13 – 14</b></td><td><b>HOW – Merge & MR vs. Spark</b>: Gộp toàn cục & đối sánh Hadoop MR (3 jobs đĩa) vs Spark</td><td><span class="badge">Trang</span></td><td>Sơ đồ 7 (Hadoop MR Disk vs Spark RAM)</td></tr>
+          <tr><td><b>Slides 15 – 17</b></td><td><b>EVALUATION 1</b>: Consistency (&lt;1e-6), Fault-Tolerance (Kill Worker) & Live Demo</td><td><span class="badge">Quang</span></td><td>Sơ đồ 8 (Sequence Tự phục hồi lỗi) + Video/Live Demo</td></tr>
+          <tr><td><b>Slides 18 – 20</b></td><td><b>EVALUATION 2</b>: Biểu đồ Benchmark (50–1000 trang, 1–4 Workers) & Who Does What</td><td><span class="badge">Nhật Nguyễn</span></td><td>Biểu đồ từ Tab 5 Google Sheet + Bảng 7 người</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- DIAGRAM 1 -->
+    <div class="diagram-card" id="card-1">
+      <div class="card-top">
+        <div>
+          <h3>1. StarUML Deployment Diagram — Kiến Trúc Cụm Docker HDFS & Spark (Slide 4 – Thượng Hải)</h3>
+          <p>Thể hiện tách biệt Control Plane (NameNode, Spark Master) và Data/Compute Plane đồng vị trí (Data Locality) kèm Replication = 2.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-1', '01_Deployment_Cluster')">Tải SVG</button>
+          <button onclick="downloadPNG('card-1', '01_Deployment_Cluster')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+flowchart TB
+    subgraph External["External Internet"]
+        Wiki["Wikipedia Servers (HTTPS :443)"]
+    end
+
+    subgraph HostCluster["Docker Bridge Network: ds-cluster-net (Linux / WSL2 Host)"]
+        subgraph ClientNode["&lt;&lt;device&gt;&gt; Client / Driver Node"]
+            CLI["&lt;&lt;artifact&gt;&gt; run_pipeline.sh &amp; urls.txt"]
+            Driver["&lt;&lt;executionEnvironment&gt;&gt; Spark Driver (PySpark)"]
+            QueryUI["&lt;&lt;artifact&gt;&gt; Search CLI / Web UI (:8501)"]
+        end
+
+        subgraph ControlPlane["Control Plane Containers"]
+            NN["&lt;&lt;executionEnvironment&gt;&gt; HDFS NameNode (:9870 UI / :9000 IPC)"]
+            SM["&lt;&lt;executionEnvironment&gt;&gt; Spark Master (:8080 UI / :7077 RPC)"]
+        end
+
+        subgraph DataPlane["Scale-out Worker Nodes (Co-located Compute + Storage for Data Locality)"]
+            subgraph W1["&lt;&lt;device&gt;&gt; Worker Container 1"]
+                SW1["Spark Worker 1 (Executor)"]
+                DN1["HDFS DataNode 1 (B1, B2)"]
+            end
+            subgraph W2["&lt;&lt;device&gt;&gt; Worker Container 2"]
+                SW2["Spark Worker 2 (Executor)"]
+                DN2["HDFS DataNode 2 (B2, B3)"]
+            end
+            subgraph W3["&lt;&lt;device&gt;&gt; Worker Container 3"]
+                SW3["Spark Worker 3 (Executor)"]
+                DN3["HDFS DataNode 3 (B1, B3)"]
+            end
+        end
+    end
+
+    CLI --> Driver
+    Driver -- "Submit DAG (:7077)" --> SM
+    Driver -- "Metadata (:9000)" --> NN
+    SM -- "Schedule Tasks" --> SW1 & SW2 & SW3
+    NN -- "Heartbeat &amp; Repl=2" --> DN1 & DN2 & DN3
+    SW1 & SW2 & SW3 -- "Parallel HTTPS GET" --> Wiki
+    SW1 <-->|"Data Locality"| DN1
+    SW2 <-->|"Data Locality"| DN2
+    SW3 <-->|"Data Locality"| DN3
+    DN1 <-->|"Block Replication"| DN2
+    DN2 <-->|"Block Replication"| DN3
+    QueryUI -- "Read /output/merged_tfidf" --> NN
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 2 -->
+    <div class="diagram-card" id="card-2">
+      <div class="card-top">
+        <div>
+          <h3>2. StarUML Component Diagram — Kiến Trúc Phân Tầng Phần Mềm (Slide 5 – Thượng Hải & Nhật Nguyễn)</h3>
+          <p>Chia hệ thống thành 4 Subsystems độc lập khớp với phân công 7 thành viên và hỗ trợ cắm thêm bộ đối chứng Serial / Hadoop MR.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-2', '02_Component_Architecture')">Tải SVG</button>
+          <button onclick="downloadPNG('card-2', '02_Component_Architecture')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+flowchart LR
+    subgraph IngestionPkg["Ingestion &amp; Preprocessing (Đoàn Việt, Vũ Huyền)"]
+        Dedup["URL Deduplicator"]
+        Crawler["Distributed Wiki Crawler"]
+        Cleaner["HTML Parser &amp; NLP Tokenizer"]
+        Dedup --> Crawler --> Cleaner
+    end
+
+    subgraph StoragePkg["Distributed Storage (Thượng Hải)"]
+        HDFS["HDFS Storage Layer (/data/clean &amp; /output/merged)"]
+    end
+
+    subgraph ComputePkg["TF-IDF Compute Engines (Tiệp, Trang)"]
+        SparkEng["Spark RDD/DAG TF-IDF Engine"]
+        Merger["Global TF-IDF Merger"]
+        BaselineMR["Hadoop 3-Job MR Baseline"]
+        BaselineSer["Serial Baseline Engine"]
+        SparkEng --> Merger
+    end
+
+    subgraph AppPkg["Verification, Search &amp; Benchmark (Quang, Nhật Nguyễn)"]
+        Verify["Consistency Verifier (&lt;1e-6)"]
+        SearchApp["Search CLI / Web UI"]
+        Bench["Benchmark Suite"]
+    end
+
+    Cleaner -- "CleanDocument JSONL" --> HDFS
+    HDFS -- "Input Splits" --> SparkEng
+    HDFS -- "Input Splits" --> BaselineMR
+    HDFS -- "JSONL Stream" --> BaselineSer
+    Merger -- "MergedTermTFIDF" --> HDFS
+    HDFS --> SearchApp
+    Merger --> Verify
+    BaselineSer --> Verify
+    SparkEng & BaselineMR & BaselineSer --> Bench
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 3 -->
+    <div class="diagram-card" id="card-3">
+      <div class="card-top">
+        <div>
+          <h3>3. StarUML Sequence Diagram 1 — Luồng Thực Thi Toàn Trình End-to-End (Slide 3 & Slide 6 – Nhật Nguyễn & Đoàn Việt)</h3>
+          <p>Từ urls.txt -> Crawl song song có Retry -> Lưu HDFS Replication -> Spark TF-IDF -> Hợp nhất toàn cục -> Truy vấn từ khóa.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-3', '03_Sequence_End_To_End')">Tải SVG</button>
+          <button onclick="downloadPNG('card-3', '03_Sequence_End_To_End')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor User as User / CLI
+    participant Driver as :SparkDriver
+    participant Crawler as :CrawlerWorkers
+    participant Wiki as :WikipediaServer
+    participant NN as :HDFSNameNode
+    participant DN as :HDFSDataNodes
+    participant Exec as :SparkExecutors
+    participant UI as :SearchApp
+
+    User->>Driver: submitPipeline("urls.txt")
+    activate Driver
+    Driver->>Driver: canonicalizeAndDeduplicateURLs()
+    Driver->>Crawler: parallelizeURLs(uniqueURLs, k slices)
+    activate Crawler
+
+    par Parallel Distributed Crawling
+        loop For each URL in Partition
+            Crawler->>Wiki: GET /wiki/{slug} (User-Agent, timeout=10s)
+            alt HTTP 200 OK
+                Wiki-->>Crawler: rawHTML
+                Crawler->>Crawler: parseMainContentAndTokenize()
+            else HTTP 429 / Timeout
+                Wiki-->>Crawler: Transient Network Error
+                Crawler->>Crawler: exponentialBackoffRetry(max=3)
+            else HTTP 404 Invalid
+                Wiki-->>Crawler: 404 Not Found
+                Crawler->>Crawler: skipAndLog()
+            end
+        end
+    end
+
+    Crawler->>NN: allocateBlocks("/data/clean", repl=2)
+    NN-->>Crawler: DataNode locations
+    Crawler->>DN: writeCleanDocumentBlocks(JSONL)
+    DN-->>Crawler: ackReplicated
+    deactivate Crawler
+
+    Driver->>NN: getBlockLocations("/data/clean")
+    NN-->>Driver: hostMap (Data Locality)
+    Driver->>Exec: launchSparkTFIDFDAG()
+    activate Exec
+    Exec->>DN: readLocalBlocks()
+    DN-->>Exec: CleanDocument stream
+    Exec->>Exec: computeTF -> Broadcast(N) -> Shuffle DF -> computeIDF
+    Exec->>Exec: mergeGlobalTFIDF()
+    Exec->>DN: save("/output/merged_tfidf")
+    DN-->>Exec: ackPersisted
+    Exec-->>Driver: jobSuccess
+    deactivate Exec
+    Driver-->>User: pipelineCompleted()
+    deactivate Driver
+
+    User->>UI: searchKeyword("mapreduce")
+    UI->>DN: read("/output/merged_tfidf")
+    DN-->>UI: rankedPages + globalScore
+    UI-->>User: displayResults()
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 4 -->
+    <div class="diagram-card" id="card-4">
+      <div class="card-top">
+        <div>
+          <h3>4. StarUML Activity Diagram — Distributed Crawler & Làm Sạch HTML (Slide 7 – Đoàn Việt)</h3>
+          <p>Xử lý 7 Common Network Mistakes: chuẩn hóa chống trùng URL, timeout, exponential backoff và lọc bỏ nhiễu HTML sớm.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-4', '04_Activity_Crawler_Cleaner')">Tải SVG</button>
+          <button onclick="downloadPNG('card-4', '04_Activity_Crawler_Cleaner')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+flowchart TD
+    Start(["Start: Input urls.txt"]) --> ReadURLs["Driver: Đọc danh sách URL &amp; bỏ dòng trống"]
+    ReadURLs --> Norm["Chuẩn hóa URL (bỏ #anchor, chuẩn hóa slug)"]
+    Norm --> Dedup["Khử trùng lặp URL (Distinct Set)"]
+    Dedup --> Dist["Spark parallelize() chia đều URL về k Workers"]
+
+    Dist --> Fetch["Worker: HTTPS GET (Wikimedia User-Agent, timeout=10s)"]
+    Fetch --> CheckCode{"HTTP Status?"}
+
+    CheckCode -- "200 OK" --> Parse["BeautifulSoup: Tách #mw-content-text, bỏ infobox/menu/script/[1]"]
+    CheckCode -- "429 / 5xx / Timeout" --> RetryCheck{"Retries &lt; 3?"}
+    RetryCheck -- "Có" --> Backoff["Exponential Backoff (1s, 2s, 4s)"] --> Fetch
+    RetryCheck -- "Không" --> LogErr["Ghi log URL lỗi &amp; bỏ qua an toàn"] --> EndPart(["Kết thúc URL"])
+    CheckCode -- "404 / Khác" --> LogErr
+
+    Parse --> Tokenize["Lowercase + Regex [a-z0-9] + Lọc Stopwords"]
+    Tokenize --> ValidDoc{"total_terms &gt; 0?"}
+    ValidDoc -- "Không" --> LogErr
+    ValidDoc -- "Có" --> WriteHDFS["Ghi CleanDocument JSONL vào HDFS (Replication=2)"]
+    WriteHDFS --> EndNode(["Sẵn sàng cho Spark TF-IDF Engine"])
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 5 -->
+    <div class="diagram-card" id="card-5">
+      <div class="card-top">
+        <div>
+          <h3>5. StarUML Class Diagram — Mô Hình Lớp & Data Contract (Slide 8 & Slide 9 – Vũ Huyền)</h3>
+          <p>Định nghĩa rõ cấu trúc thực thể dữ liệu qua từng chặng và interface chung ITFIDFEngine cho Spark, Hadoop MR và Serial.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-5', '05_Class_Data_Contract')">Tải SVG</button>
+          <button onclick="downloadPNG('card-5', '05_Class_Data_Contract')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+classDiagram
+    class RawWikiPage {
+        +String docId
+        +String canonicalUrl
+        +int httpStatus
+        +String rawHtml
+    }
+    class CleanDocument {
+        +String docId
+        +String url
+        +int totalTerms
+        +List~String~ tokens
+        +toJsonLine() String
+    }
+    class TermDocTFIDF {
+        +String term
+        +String docId
+        +double tf
+        +double idf
+        +double tfidf
+    }
+    class MergedTermTFIDF {
+        +String term
+        +int docFrequency
+        +double idf
+        +double maxTfidf
+        +double meanTfidf
+        +List~DocScorePair~ topDocs
+    }
+    class ITFIDFEngine {
+        &lt;&lt;interface&gt;&gt;
+        +computePerDocTFIDF(String inputPath) List~TermDocTFIDF~
+        +computeMergedTFIDF(String inputPath, String outputPath) void
+    }
+    class SparkTFIDFEngine {
+        -SparkContext sc
+        -int numPartitions
+    }
+    class HadoopMRTFIDFEngine {
+        +runJob1WordCount() void
+        +runJob2DocLengthTF() void
+        +runJob3IdfAndMerge() void
+    }
+    class SerialTFIDFEngine
+    class DistributedWikiCrawler {
+        +crawlBatch(List~String~ urls) List~RawWikiPage~
+    }
+    class WikiTextPreprocessor {
+        +transform(RawWikiPage raw) CleanDocument
+    }
+    class ConsistencyVerifier {
+        +assertEquivalent(List~TermDocTFIDF~ sparkOut, List~TermDocTFIDF~ serialOut) boolean
+    }
+
+    DistributedWikiCrawler ..> RawWikiPage : creates
+    WikiTextPreprocessor ..> RawWikiPage : consumes
+    WikiTextPreprocessor ..> CleanDocument : produces
+    ITFIDFEngine <|.. SparkTFIDFEngine
+    ITFIDFEngine <|.. HadoopMRTFIDFEngine
+    ITFIDFEngine <|.. SerialTFIDFEngine
+    ITFIDFEngine ..> CleanDocument : reads
+    ITFIDFEngine ..> TermDocTFIDF : computes
+    SparkTFIDFEngine ..> MergedTermTFIDF : aggregates
+    ConsistencyVerifier ..> TermDocTFIDF : compares
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 6 -->
+    <div class="diagram-card" id="card-6">
+      <div class="card-top">
+        <div>
+          <h3>6. StarUML Sequence Diagram 2 — Lõi Spark TF-IDF DAG, Combiner & Shuffle (Slide 11 & 12 – Tiệp)</h3>
+          <p>Chi tiết cách Spark giữ RDD trên RAM (.cache()), gộp cục bộ bằng Combiner, phát Broadcast(N) và đồng bộ tại Shuffle Barrier.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-6', '06_Sequence_Spark_DAG')">Tải SVG</button>
+          <button onclick="downloadPNG('card-6', '06_Sequence_Spark_DAG')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Driver as :SparkDriver (DAGScheduler)
+    participant Ex1 as :Executor_1 (RAM Partition 0)
+    participant Ex2 as :Executor_2 (RAM Partition 1)
+    participant Shuf as :ShuffleManager
+    participant HDFS as :HDFSStorage
+
+    Driver->>Ex1: Stage 1: Read Local Split 0 &amp; Parse JSONL
+    Driver->>Ex2: Stage 1: Read Local Split 1 &amp; Parse JSONL
+    HDFS-->>Ex1: CleanDocument batch 0
+    HDFS-->>Ex2: CleanDocument batch 1
+
+    Note over Ex1,Ex2: Narrow Transformation + Map-side Combiner in RAM
+    Ex1->>Ex1: flatMap -> local reduceByKey -> TF(t, d) -> .cache()
+    Ex2->>Ex2: flatMap -> local reduceByKey -> TF(t, d) -> .cache()
+
+    Driver->>Ex1: Action: countDistinctDocs()
+    Driver->>Ex2: Action: countDistinctDocs()
+    Ex1-->>Driver: count_0
+    Ex2-->>Driver: count_1
+    Driver->>Ex1: broadcast(N = count_0 + count_1)
+    Driver->>Ex2: broadcast(N = count_0 + count_1)
+
+    Note over Ex1,Shuf: Stage 2: Shuffle Barrier for Global DF(t) Consistency
+    Ex1->>Shuf: emit distinct (term, 1) per doc
+    Ex2->>Shuf: emit distinct (term, 1) per doc
+    Shuf-->>Ex1: grouped DF(t) -> IDF(t) = ln(N / DF(t)) [Range A]
+    Shuf-->>Ex2: grouped DF(t) -> IDF(t) = ln(N / DF(t)) [Range B]
+
+    Note over Ex1,Ex2: Stage 3: Co-partitioned Join &amp; Global Merged TF-IDF
+    Ex1->>Shuf: partition cached TF(t, d) by term
+    Ex2->>Shuf: partition cached TF(t, d) by term
+    Shuf-->>Ex1: join(TF, IDF) -> aggregate Merged TF-IDF [Range A]
+    Shuf-->>Ex2: join(TF, IDF) -> aggregate Merged TF-IDF [Range B]
+
+    Ex1->>HDFS: write("/output/merged_tfidf/part-00000")
+    Ex2->>HDFS: write("/output/merged_tfidf/part-00001")
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 7 -->
+    <div class="diagram-card" id="card-7">
+      <div class="card-top">
+        <div>
+          <h3>7. Sơ Đồ Đối Sánh Hadoop MapReduce (3 Jobs Đĩa) vs. Apache Spark (RAM DAG) (Slide 13 & 14 – Trang)</h3>
+          <p>Giải thích trực quan lý do Spark nhanh vượt trội: loại bỏ 2 lần ghi/đọc trung gian xuống ổ đĩa HDFS giữa 3 chặng tính TF-IDF.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-7', '07_HadoopMR_vs_Spark_Comparison')">Tải SVG</button>
+          <button onclick="downloadPNG('card-7', '07_HadoopMR_vs_Spark_Comparison')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+flowchart TB
+    subgraph HadoopMR["Hadoop MapReduce Truyền Thống (3 Jobs Nối Tiếp - Nghẽn Disk I/O)"]
+        direction LR
+        H_In[("HDFS: Clean Docs")] --> MR1["Job 1: Đếm (term, doc) -&gt; count"]
+        MR1 --> H_D1[("Ghi &amp; Đọc Đĩa HDFS Lần 1")]
+        H_D1 --> MR2["Job 2: Tổng từ mỗi doc -&gt; TF(t,d)"]
+        MR2 --> H_D2[("Ghi &amp; Đọc Đĩa HDFS Lần 2")]
+        H_D2 --> MR3["Job 3: Đếm DF(t), tính IDF &amp; Merged TF-IDF"]
+        MR3 --> H_Out[("HDFS: Merged Output")]
+    end
+
+    subgraph SparkDAG["Apache Spark Advanced MapReduce (1 Unified DAG - Giữ Trung Gian Trên RAM)"]
+        direction LR
+        S_In[("HDFS: Clean Docs")] --> S1["Stage 1 (RAM): Parse + Combiner TF(t,d) + .cache()"]
+        S1 -- "In-Memory Shuffle" --> S2["Stage 2 (RAM): Broadcast N + ReduceByKey DF(t) &amp; IDF(t)"]
+        S2 -- "RAM Join" --> S3["Stage 3 (RAM): Nhân TF*IDF &amp; Gộp Merged TF-IDF"]
+        S3 --> S_Out[("HDFS: Merged Output (Chỉ ghi đĩa 1 lần cuối)")]
+    end
+        </pre>
+      </div>
+    </div>
+
+    <!-- DIAGRAM 8 -->
+    <div class="diagram-card" id="card-8">
+      <div class="card-top">
+        <div>
+          <h3>8. StarUML Sequence Diagram 3 — Chịu Lỗi & Tự Phục Hồi Khi Sập Worker / DataNode (Slide 16 – Quang)</h3>
+          <p>Minh chứng trực tiếp cho Fault-Tolerance: kết hợp HDFS Block Replication và cơ chế tính lại từ Spark RDD Lineage.</p>
+        </div>
+        <div class="actions">
+          <button class="secondary" onclick="downloadSVG('card-8', '08_Sequence_Fault_Tolerance')">Tải SVG</button>
+          <button onclick="downloadPNG('card-8', '08_Sequence_Fault_Tolerance')">Tải PNG HD (3x cho Slide)</button>
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <pre class="mermaid">
+sequenceDiagram
+    autonumber
+    participant Master as :SparkMaster &amp; Driver
+    participant W1 as :Worker_1 (Healthy)
+    participant W2 as :Worker_2 (Crashed!)
+    participant NN as :HDFSNameNode
+    participant DN1 as :DataNode_1 (Replica 1)
+
+    Master->>W1: runTask(Stage 2, Partition P1)
+    Master->>W2: runTask(Stage 2, Partition P2)
+    W1-->>Master: heartbeat(OK) + Partition P1 Completed
+    Note over W2: Sự cố: docker stop spark-worker-2 &amp; datanode-2
+    W2-xMaster: Heartbeat Timeout (Executor Lost!)
+
+    Master->>Master: Tra cứu RDD Lineage Graph cho Partition P2 bị mất
+    Master->>NN: getAliveReplicaLocation(Block_P2)
+    NN-->>Master: DataNode_1 đang giữ bản sao khỏe mạnh của Block_P2
+
+    Master->>W1: rescheduleTask(Recompute Partition P2)
+    W1->>DN1: readReplicatedBlock(Block_P2)
+    DN1-->>W1: CleanDocument data for P2
+    W1->>W1: recomputeTF_and_ShuffleDF(P2)
+    W1-->>Master: Partition P2 Completed!
+    Master->>Master: Merge P1 + P2 -&gt; Kết quả cuối nhất quán 100% (0 mất dữ liệu)
+        </pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getSVGElement(cardId) {
+      const card = document.getElementById(cardId);
+      return card ? card.querySelector('svg') : null;
+    }
+
+    window.downloadSVG = function(cardId, filename) {
+      const svg = getSVGElement(cardId);
+      if (!svg) { alert('Sơ đồ đang tải, vui lòng thử lại sau 1 giây!'); return; }
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(svg);
+      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename + '.svg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+
+    window.downloadPNG = function(cardId, filename) {
+      const svg = getSVGElement(cardId);
+      if (!svg) { alert('Sơ đồ đang tải, vui lòng thử lại sau 1 giây!'); return; }
+      const bbox = svg.viewBox.baseVal && svg.viewBox.baseVal.width
+        ? { width: svg.viewBox.baseVal.width, height: svg.viewBox.baseVal.height }
+        : svg.getBoundingClientRect();
+      const scale = 3;
+      const pad = 32;
+      const canvas = document.createElement('canvas');
+      canvas.width = (bbox.width + pad * 2) * scale;
+      canvas.height = (bbox.height + pad * 2) * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const clone = svg.cloneNode(true);
+      clone.setAttribute('width', bbox.width);
+      clone.setAttribute('height', bbox.height);
+      const serializer = new XMLSerializer();
+      let source = serializer.serializeToString(clone);
+      if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+        source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+      const img = new Image();
+      img.onload = function() {
+        ctx.drawImage(img, pad * scale, pad * scale, bbox.width * scale, bbox.height * scale);
+        const a = document.createElement('a');
+        a.download = filename + '_HD.png';
+        a.href = canvas.toDataURL('image/png');
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      };
+      img.src = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(source)));
+    };
+  </script>
+</body>
+</html>

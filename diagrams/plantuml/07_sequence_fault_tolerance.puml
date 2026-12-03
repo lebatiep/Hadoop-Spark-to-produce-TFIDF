@@ -1,0 +1,26 @@
+@startuml
+title Sequence Diagram 3 - Worker & DataNode Crash Recovery (Fault-Tolerance)
+autonumber
+participant ":SparkMaster & Driver" as Master
+participant ":Worker_1 (Healthy)" as W1
+participant ":Worker_2 (Crashed!)" as W2
+participant ":HDFSNameNode" as NN
+database ":DataNode_1 (Replica 1)" as DN1
+
+Master -> W1 : runTask(Partition P1)
+Master -> W2 : runTask(Partition P2)
+W1 --> Master : Heartbeat OK + P1 Done
+W2 -x Master : Container Killed -> Heartbeat Timeout!
+destroy W2
+
+Master -> Master : Lookup RDD Lineage Graph for Partition P2
+Master -> NN : getAliveReplica(Block_P2)
+NN --> Master : DataNode_1 holds Replica of Block_P2
+
+Master -> W1 : rescheduleTask(Partition P2 from Lineage)
+W1 -> DN1 : readReplicatedBlock(Block_P2)
+DN1 --> W1 : CleanDocument records for P2
+W1 -> W1 : recomputeTF_and_ShuffleDF(P2)
+W1 --> Master : Partition P2 Completed!
+Master -> Master : Final Merged TF-IDF Consistent (Zero Data Loss)
+@enduml

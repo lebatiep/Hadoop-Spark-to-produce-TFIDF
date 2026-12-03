@@ -1,0 +1,40 @@
+@startuml
+title Sequence Diagram 2 - Inside Spark TF-IDF DAG (Combiner, Broadcast & Shuffle)
+autonumber
+participant ":SparkDriver" as Driver
+participant ":Executor_1 (RAM)" as Ex1
+participant ":Executor_2 (RAM)" as Ex2
+participant ":ShuffleManager" as Shuf
+database ":HDFS" as HDFS
+
+Driver -> Ex1 : Stage 1: readLocalSplit(0)
+Driver -> Ex2 : Stage 1: readLocalSplit(1)
+HDFS --> Ex1 : CleanDocument split 0
+HDFS --> Ex2 : CleanDocument split 1
+
+note over Ex1, Ex2 : Narrow Transformation + Map-side Combiner in RAM
+Ex1 -> Ex1 : flatMap -> local reduceByKey -> TF(t,d) -> .cache()
+Ex2 -> Ex2 : flatMap -> local reduceByKey -> TF(t,d) -> .cache()
+
+Driver -> Ex1 : countDistinctDocs()
+Driver -> Ex2 : countDistinctDocs()
+Ex1 --> Driver : count_0
+Ex2 --> Driver : count_1
+Driver -> Ex1 : broadcast(N = count_0 + count_1)
+Driver -> Ex2 : broadcast(N = count_0 + count_1)
+
+note over Ex1, Shuf : Stage 2: Shuffle Barrier for Global DF(t) Consistency
+Ex1 -> Shuf : emit unique (term, 1) per doc
+Ex2 -> Shuf : emit unique (term, 1) per doc
+Shuf --> Ex1 : DF(t) -> IDF(t) = ln(N / DF(t)) [Key Range A]
+Shuf --> Ex2 : DF(t) -> IDF(t) = ln(N / DF(t)) [Key Range B]
+
+note over Ex1, Ex2 : Stage 3: Co-partitioned Join & Global Merge
+Ex1 -> Shuf : partition cached TF(t,d) by term
+Ex2 -> Shuf : partition cached TF(t,d) by term
+Shuf --> Ex1 : join(TF, IDF) -> aggregate MergedTermTFIDF [Range A]
+Shuf --> Ex2 : join(TF, IDF) -> aggregate MergedTermTFIDF [Range B]
+
+Ex1 -> HDFS : write("/output/merged_tfidf/part-00000")
+Ex2 -> HDFS : write("/output/merged_tfidf/part-00001")
+@enduml

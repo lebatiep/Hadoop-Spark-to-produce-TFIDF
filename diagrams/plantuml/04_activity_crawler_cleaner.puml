@@ -1,0 +1,30 @@
+@startuml
+title Activity Diagram - Distributed Crawler & NLP Preprocessing
+start
+:Read urls.txt on Driver;
+:Normalize URLs (strip #anchor, trim) & Deduplicate Set;
+:Distribute URL partitions across Spark Workers;
+partition "Parallel Worker Execution" {
+  repeat
+    :Send HTTPS GET with Wikimedia User-Agent (timeout=10s);
+    if (HTTP 200 OK?) then (yes)
+      :Extract #mw-content-text (remove infobox, tables, scripts, [1]);
+      :Lowercase, Regex [a-z0-9], Remove Stopwords & Wiki noise;
+      if (tokens.length > 0?) then (yes)
+        :Serialize CleanDocument JSONL;
+        :Write to HDFS (/data/clean, Replication=2);
+      else (empty page)
+        :Log skipped empty page;
+      endif
+      stop
+    elseif (Retryable 429 / 5xx / Timeout?) then (yes)
+      :Sleep Exponential Backoff (1s, 2s, 4s);
+    else (404 / Invalid)
+      :Log permanent error & skip URL;
+      stop
+    endif
+  repeat while (Retries < 3?) is (yes)
+  :Log max retries exceeded & skip URL;
+}
+stop
+@enduml

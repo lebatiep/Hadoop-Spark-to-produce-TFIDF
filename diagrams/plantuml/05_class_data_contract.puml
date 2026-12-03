@@ -1,0 +1,74 @@
+@startuml
+title Class Diagram - Domain Entities, Data Contracts & Engines
+skinparam classAttributeIconSize 0
+
+class RawWikiPage {
+  +docId: String
+  +canonicalUrl: String
+  +httpStatus: int
+  +rawHtml: String
+}
+
+class CleanDocument {
+  +docId: String
+  +url: String
+  +totalTerms: int
+  +tokens: List<String>
+  +toJsonLine(): String
+}
+
+class TermDocTFIDF {
+  +term: String
+  +docId: String
+  +tf: double
+  +idf: double
+  +tfidf: double
+}
+
+class MergedTermTFIDF {
+  +term: String
+  +docFrequency: int
+  +idf: double
+  +maxTfidf: double
+  +meanTfidf: double
+  +topDocs: List<DocScorePair>
+}
+
+interface ITFIDFEngine {
+  +computePerDocTFIDF(inputPath: String): List<TermDocTFIDF>
+  +computeMergedTFIDF(inputPath: String, outputPath: String): void
+}
+
+class SparkTFIDFEngine implements ITFIDFEngine {
+  -sc: SparkContext
+  -numPartitions: int
+}
+
+class HadoopMRTFIDFEngine implements ITFIDFEngine {
+  +runJob1WordCount(): void
+  +runJob2DocLengthTF(): void
+  +runJob3IdfAndMerge(): void
+}
+
+class SerialTFIDFEngine implements ITFIDFEngine
+
+class DistributedWikiCrawler {
+  +crawlBatch(urls: List<String>): List<RawWikiPage>
+}
+
+class WikiTextPreprocessor {
+  +transform(raw: RawWikiPage): CleanDocument
+}
+
+class ConsistencyVerifier {
+  +assertEquivalent(sparkOut: List<TermDocTFIDF>, serialOut: List<TermDocTFIDF>): boolean
+}
+
+DistributedWikiCrawler ..> RawWikiPage : creates
+WikiTextPreprocessor ..> RawWikiPage : consumes
+WikiTextPreprocessor ..> CleanDocument : produces
+ITFIDFEngine ..> CleanDocument : reads
+ITFIDFEngine ..> TermDocTFIDF : computes
+SparkTFIDFEngine ..> MergedTermTFIDF : merges
+ConsistencyVerifier ..> TermDocTFIDF : verifies
+@enduml

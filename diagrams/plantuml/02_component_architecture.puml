@@ -1,0 +1,43 @@
+@startuml
+title Component Diagram - Modular Architecture for 7-Person Team
+skinparam shadowing false
+
+package "Ingestion & Preprocessing (Đoàn Việt, Vũ Huyền)" {
+  [URL Canonicalizer & Deduplicator] as Dedup
+  [Distributed Wiki Crawler] as Crawler
+  [HTML Parser & NLP Tokenizer] as Cleaner
+  Dedup -> Crawler
+  Crawler -> Cleaner
+}
+
+package "Distributed Storage (Thượng Hải)" {
+  database "HDFS Storage Layer
+(/data/clean & /output/merged)" as HDFS
+}
+
+package "TF-IDF Compute Engines (Tiệp, Trang)" {
+  [Spark RDD/DAG TF-IDF Engine] as SparkEng
+  [Global TF-IDF Merger] as Merger
+  [Hadoop 3-Job MR Baseline] as MRBase
+  [Serial Baseline Engine] as SerBase
+  SparkEng -> Merger
+}
+
+package "Verification, Search & Benchmark (Quang, Nhật Nguyễn)" {
+  [Consistency Verifier (<1e-6)] as Verifier
+  [Keyword Search CLI / Web UI] as SearchApp
+  [Scalability & Fault Benchmark] as Bench
+}
+
+Cleaner --> HDFS : CleanDocument JSONL
+HDFS --> SparkEng : Input Splits
+HDFS --> MRBase : Input Splits
+HDFS --> SerBase : JSONL Stream
+Merger --> HDFS : MergedTermTFIDF
+HDFS --> SearchApp
+Merger --> Verifier
+SerBase --> Verifier
+SparkEng --> Bench
+MRBase --> Bench
+SerBase --> Bench
+@enduml

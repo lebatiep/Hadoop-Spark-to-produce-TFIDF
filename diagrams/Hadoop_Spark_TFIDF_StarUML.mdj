@@ -1,0 +1,2267 @@
+{
+  "_type": "Project",
+  "_id": "USTH_DS_ID_01001",
+  "name": "USTH_DS_Hadoop_Spark_TFIDF",
+  "ownedElements": [
+    {
+      "_type": "UMLModel",
+      "_id": "USTH_DS_ID_01002",
+      "_parent": {
+        "$ref": "USTH_DS_ID_01001"
+      },
+      "name": "Distributed_TFIDF_System_Model",
+      "ownedElements": [
+        {
+          "_type": "UMLPackage",
+          "_id": "USTH_DS_ID_01003",
+          "_parent": {
+            "$ref": "USTH_DS_ID_01002"
+          },
+          "name": "1_Deployment_Architecture",
+          "ownedElements": [
+            {
+              "_type": "UMLDeploymentDiagram",
+              "_id": "USTH_DS_ID_01004",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Cluster_Deployment_Diagram"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01005",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Client_Driver_Host",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01006",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01005"
+                  },
+                  "name": "run_pipeline.sh"
+                },
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01007",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01005"
+                  },
+                  "name": "urls.txt"
+                },
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01008",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01005"
+                  },
+                  "name": "SparkDriver_PySpark"
+                },
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01009",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01005"
+                  },
+                  "name": "SearchCLI_WebUI"
+                }
+              ],
+              "stereotype": "device"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01010",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "HDFS_NameNode_Container",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01011",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01010"
+                  },
+                  "name": "NameNode_Daemon (:9870 / :9000)"
+                }
+              ],
+              "stereotype": "executionEnvironment"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01012",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Spark_Master_Container",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01013",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01012"
+                  },
+                  "name": "SparkMaster_Daemon (:8080 / :7077)"
+                }
+              ],
+              "stereotype": "executionEnvironment"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01014",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Worker_Container_1",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01015",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01014"
+                  },
+                  "name": "SparkExecutor_1"
+                },
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01016",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01014"
+                  },
+                  "name": "HDFS_DataNode_1 (Blocks B1, B2)"
+                }
+              ],
+              "stereotype": "device"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01017",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Worker_Container_2",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01018",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01017"
+                  },
+                  "name": "SparkExecutor_2"
+                },
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01019",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01017"
+                  },
+                  "name": "HDFS_DataNode_2 (Blocks B2, B3)"
+                }
+              ],
+              "stereotype": "device"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01020",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Worker_Container_3",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01021",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01020"
+                  },
+                  "name": "SparkExecutor_3"
+                },
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01022",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01020"
+                  },
+                  "name": "HDFS_DataNode_3 (Blocks B1, B3)"
+                }
+              ],
+              "stereotype": "device"
+            },
+            {
+              "_type": "UMLNode",
+              "_id": "USTH_DS_ID_01023",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01003"
+              },
+              "name": "Wikipedia_Servers_External",
+              "ownedElements": [
+                {
+                  "_type": "UMLArtifact",
+                  "_id": "USTH_DS_ID_01024",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01023"
+                  },
+                  "name": "Wikimedia_HTTPS_443"
+                }
+              ],
+              "stereotype": "device"
+            }
+          ]
+        },
+        {
+          "_type": "UMLPackage",
+          "_id": "USTH_DS_ID_01025",
+          "_parent": {
+            "$ref": "USTH_DS_ID_01002"
+          },
+          "name": "2_Component_Architecture",
+          "ownedElements": [
+            {
+              "_type": "UMLComponentDiagram",
+              "_id": "USTH_DS_ID_01026",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "Software_Components_Diagram"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01027",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "URLCanonicalizer_Deduplicator (Doan Viet)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01028",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "DistributedWikiCrawler (Doan Viet)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01029",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "WikiHTMLParser_NLPTokenizer (Vu Huyen)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01030",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "HDFSStorageLayer (Thuong Hai)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01031",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "SparkTFIDFEngine_DAG (Tiep)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01032",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "GlobalTFIDFMerger (Trang)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01033",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "HadoopMR_3Job_Baseline (Trang)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01034",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "SerialTFIDF_Baseline (Trang)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01035",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "ConsistencyVerifier (Quang)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01036",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "KeywordSearchCLI_UI (Quang)"
+            },
+            {
+              "_type": "UMLComponent",
+              "_id": "USTH_DS_ID_01037",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01025"
+              },
+              "name": "BenchmarkSuite (Nhat Nguyen)"
+            }
+          ]
+        },
+        {
+          "_type": "UMLPackage",
+          "_id": "USTH_DS_ID_01038",
+          "_parent": {
+            "$ref": "USTH_DS_ID_01002"
+          },
+          "name": "3_Class_And_Data_Contracts",
+          "ownedElements": [
+            {
+              "_type": "UMLClassDiagram",
+              "_id": "USTH_DS_ID_01039",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "Domain_And_Engine_Class_Diagram"
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01040",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "RawWikiPage",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01041",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01040"
+                  },
+                  "name": "docId",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01042",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01040"
+                  },
+                  "name": "canonicalUrl",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01043",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01040"
+                  },
+                  "name": "httpStatus",
+                  "type": "int",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01044",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01040"
+                  },
+                  "name": "rawHtml",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01045",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01040"
+                  },
+                  "name": "fetchedAt",
+                  "type": "long",
+                  "visibility": "public"
+                }
+              ],
+              "operations": []
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01046",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "CleanDocument",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01047",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01046"
+                  },
+                  "name": "docId",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01048",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01046"
+                  },
+                  "name": "url",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01049",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01046"
+                  },
+                  "name": "totalTerms",
+                  "type": "int",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01050",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01046"
+                  },
+                  "name": "tokens",
+                  "type": "List<String>",
+                  "visibility": "public"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01051",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01046"
+                  },
+                  "name": "toJsonLine",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01052",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01051"
+                      },
+                      "name": "return",
+                      "type": "String",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01053",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "TermDocTFIDF",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01054",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01053"
+                  },
+                  "name": "term",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01055",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01053"
+                  },
+                  "name": "docId",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01056",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01053"
+                  },
+                  "name": "tf",
+                  "type": "double",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01057",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01053"
+                  },
+                  "name": "idf",
+                  "type": "double",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01058",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01053"
+                  },
+                  "name": "tfidf",
+                  "type": "double",
+                  "visibility": "public"
+                }
+              ],
+              "operations": []
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01059",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "MergedTermTFIDF",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01060",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01059"
+                  },
+                  "name": "term",
+                  "type": "String",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01061",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01059"
+                  },
+                  "name": "docFrequency",
+                  "type": "int",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01062",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01059"
+                  },
+                  "name": "idf",
+                  "type": "double",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01063",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01059"
+                  },
+                  "name": "maxTfidf",
+                  "type": "double",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01064",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01059"
+                  },
+                  "name": "meanTfidf",
+                  "type": "double",
+                  "visibility": "public"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01065",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01059"
+                  },
+                  "name": "topDocs",
+                  "type": "List<DocScorePair>",
+                  "visibility": "public"
+                }
+              ],
+              "operations": []
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01066",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "DistributedWikiCrawler",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01067",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01066"
+                  },
+                  "name": "timeoutSec",
+                  "type": "int",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01068",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01066"
+                  },
+                  "name": "maxRetries",
+                  "type": "int",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01069",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01066"
+                  },
+                  "name": "userAgent",
+                  "type": "String",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01070",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01066"
+                  },
+                  "name": "crawlBatch",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01071",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01070"
+                      },
+                      "name": "urls",
+                      "type": "List<String>",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01072",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01070"
+                      },
+                      "name": "return",
+                      "type": "List<RawWikiPage>",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01073",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01066"
+                  },
+                  "name": "fetchWithBackoff",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01074",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01073"
+                      },
+                      "name": "url",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01075",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01073"
+                      },
+                      "name": "return",
+                      "type": "RawWikiPage",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01076",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "WikiTextPreprocessor",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01077",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01076"
+                  },
+                  "name": "stopwords",
+                  "type": "Set<String>",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01078",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01076"
+                  },
+                  "name": "extractCleanText",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01079",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01078"
+                      },
+                      "name": "html",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01080",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01078"
+                      },
+                      "name": "return",
+                      "type": "String",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01081",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01076"
+                  },
+                  "name": "tokenizeAndFilter",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01082",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01081"
+                      },
+                      "name": "text",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01083",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01081"
+                      },
+                      "name": "return",
+                      "type": "List<String>",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01084",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01076"
+                  },
+                  "name": "transform",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01085",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01084"
+                      },
+                      "name": "raw",
+                      "type": "RawWikiPage",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01086",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01084"
+                      },
+                      "name": "return",
+                      "type": "CleanDocument",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLInterface",
+              "_id": "USTH_DS_ID_01087",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "ITFIDFEngine",
+              "attributes": [],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01088",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01087"
+                  },
+                  "name": "computePerDocTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01089",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01088"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01090",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01088"
+                      },
+                      "name": "return",
+                      "type": "List<TermDocTFIDF>",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01091",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01087"
+                  },
+                  "name": "computeMergedTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01092",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01091"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01093",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01091"
+                      },
+                      "name": "outputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01094",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01091"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01095",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "SparkTFIDFEngine",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01096",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01095"
+                  },
+                  "name": "sc",
+                  "type": "SparkContext",
+                  "visibility": "private"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01097",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01095"
+                  },
+                  "name": "numPartitions",
+                  "type": "int",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01098",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01095"
+                  },
+                  "name": "computePerDocTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01099",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01098"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01100",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01098"
+                      },
+                      "name": "return",
+                      "type": "List<TermDocTFIDF>",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01101",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01095"
+                  },
+                  "name": "computeMergedTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01102",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01101"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01103",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01101"
+                      },
+                      "name": "outputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01104",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01101"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01105",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "HadoopMRTFIDFEngine",
+              "attributes": [],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01106",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01105"
+                  },
+                  "name": "runJob1WordCount",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01107",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01106"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01108",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01105"
+                  },
+                  "name": "runJob2DocLengthTF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01109",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01108"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01110",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01105"
+                  },
+                  "name": "runJob3IdfAndMerge",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01111",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01110"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01112",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01105"
+                  },
+                  "name": "computeMergedTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01113",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01112"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01114",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01112"
+                      },
+                      "name": "outputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01115",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01112"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01116",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "SerialTFIDFEngine",
+              "attributes": [],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01117",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01116"
+                  },
+                  "name": "computePerDocTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01118",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01117"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01119",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01117"
+                      },
+                      "name": "return",
+                      "type": "List<TermDocTFIDF>",
+                      "direction": "return"
+                    }
+                  ]
+                },
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01120",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01116"
+                  },
+                  "name": "computeMergedTFIDF",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01121",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01120"
+                      },
+                      "name": "inputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01122",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01120"
+                      },
+                      "name": "outputPath",
+                      "type": "String",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01123",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01120"
+                      },
+                      "name": "return",
+                      "type": "void",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLClass",
+              "_id": "USTH_DS_ID_01124",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01038"
+              },
+              "name": "ConsistencyVerifier",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01125",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01124"
+                  },
+                  "name": "epsilon",
+                  "type": "double",
+                  "visibility": "private"
+                }
+              ],
+              "operations": [
+                {
+                  "_type": "UMLOperation",
+                  "_id": "USTH_DS_ID_01126",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01124"
+                  },
+                  "name": "assertEquivalent",
+                  "visibility": "public",
+                  "parameters": [
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01127",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01126"
+                      },
+                      "name": "sparkOut",
+                      "type": "List<TermDocTFIDF>",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01128",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01126"
+                      },
+                      "name": "serialOut",
+                      "type": "List<TermDocTFIDF>",
+                      "direction": "in"
+                    },
+                    {
+                      "_type": "UMLParameter",
+                      "_id": "USTH_DS_ID_01129",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01126"
+                      },
+                      "name": "return",
+                      "type": "boolean",
+                      "direction": "return"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "_type": "UMLPackage",
+          "_id": "USTH_DS_ID_01130",
+          "_parent": {
+            "$ref": "USTH_DS_ID_01002"
+          },
+          "name": "4_Sequence_Interactions",
+          "ownedElements": [
+            {
+              "_type": "UMLCollaboration",
+              "_id": "USTH_DS_ID_01131",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01130"
+              },
+              "name": "EndToEnd_Flow",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01134",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "User_CLI"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01136",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "SparkDriver"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01138",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "CrawlerWorkers"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01140",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "WikipediaServer"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01142",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "HDFSNameNode"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01144",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "HDFSDataNodes"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01146",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "SparkExecutors"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01148",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "SearchUI"
+                }
+              ],
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "USTH_DS_ID_01132",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01131"
+                  },
+                  "name": "Seq1_End_To_End_Pipeline_Interaction",
+                  "participants": [
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01135",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "User_CLI",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01134"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01137",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "SparkDriver",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01136"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01139",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "CrawlerWorkers",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01138"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01141",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "WikipediaServer",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01140"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01143",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "HDFSNameNode",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01142"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01145",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "HDFSDataNodes",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01144"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01147",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "SparkExecutors",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01146"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01149",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "SearchUI",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01148"
+                      }
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01150",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "submitPipeline(urls.txt)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01135"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01137"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01151",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "parallelizeURLs(uniqueURLs)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01137"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01139"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01152",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "GET /wiki/{slug} (User-Agent)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01139"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01141"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01153",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "200 OK (rawHTML)",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01141"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01139"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01154",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "allocateBlocks(/data/clean)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01139"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01143"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01155",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "targetDataNodes(replication=2)",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01143"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01139"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01156",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "writeCleanDocumentJSONL()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01139"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01145"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01157",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "launchSparkTFIDFDAG()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01137"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01147"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01158",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "readLocalBlocks()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01147"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01145"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01159",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "saveMergedTFIDF(/output/merged_tfidf)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01147"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01145"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01160",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "pipelineSuccess()",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01137"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01135"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01161",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "searchKeyword(term)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01135"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01149"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01162",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "readMergedTFIDF()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01149"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01145"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01163",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "rankedWikiPages",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01149"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01135"
+                      }
+                    }
+                  ],
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSeqDiagram",
+                      "_id": "USTH_DS_ID_01133",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01132"
+                      },
+                      "name": "Seq1_End_To_End_Pipeline"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "USTH_DS_ID_01164",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01130"
+              },
+              "name": "SparkDAG_Internal",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01167",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01164"
+                  },
+                  "name": "SparkDriver"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01169",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01164"
+                  },
+                  "name": "Executor_1"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01171",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01164"
+                  },
+                  "name": "Executor_2"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01173",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01164"
+                  },
+                  "name": "ShuffleManager"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01175",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01164"
+                  },
+                  "name": "HDFSStorage"
+                }
+              ],
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "USTH_DS_ID_01165",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01164"
+                  },
+                  "name": "Seq2_Spark_TFIDF_DAG_And_Shuffle_Interaction",
+                  "participants": [
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01168",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "SparkDriver",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01167"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01170",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Executor_1",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01169"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01172",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Executor_2",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01171"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01174",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "ShuffleManager",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01173"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01176",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "HDFSStorage",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01175"
+                      }
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01177",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Stage1: readLocalSplit0_ComputeTF_Cache()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01168"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01170"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01178",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Stage1: readLocalSplit1_ComputeTF_Cache()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01168"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01172"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01179",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "countDistinctDocs()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01168"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01170"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01180",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "partialCount",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01170"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01168"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01181",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "broadcast(N)",
+                      "messageSort": "asynchSignal",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01168"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01170"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01182",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "broadcast(N)",
+                      "messageSort": "asynchSignal",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01168"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01172"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01183",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Stage2: shuffleDistinctTermCounts()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01170"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01174"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01184",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Stage2: shuffleDistinctTermCounts()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01172"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01174"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01185",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "groupedDF_ComputeIDF_RangeA",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01174"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01170"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01186",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "groupedDF_ComputeIDF_RangeB",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01174"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01172"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01187",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Stage3: joinTF_IDF_WriteMergedPart0()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01170"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01176"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01188",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Stage3: joinTF_IDF_WriteMergedPart1()",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01172"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01176"
+                      }
+                    }
+                  ],
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSeqDiagram",
+                      "_id": "USTH_DS_ID_01166",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01165"
+                      },
+                      "name": "Seq2_Spark_TFIDF_DAG_And_Shuffle"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "_type": "UMLCollaboration",
+              "_id": "USTH_DS_ID_01189",
+              "_parent": {
+                "$ref": "USTH_DS_ID_01130"
+              },
+              "name": "FaultRecovery_Flow",
+              "attributes": [
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01192",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01189"
+                  },
+                  "name": "SparkMaster_Driver"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01194",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01189"
+                  },
+                  "name": "Worker_1_Healthy"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01196",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01189"
+                  },
+                  "name": "Worker_2_Crashed"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01198",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01189"
+                  },
+                  "name": "HDFSNameNode"
+                },
+                {
+                  "_type": "UMLAttribute",
+                  "_id": "USTH_DS_ID_01200",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01189"
+                  },
+                  "name": "DataNode_1_Replica"
+                }
+              ],
+              "ownedElements": [
+                {
+                  "_type": "UMLInteraction",
+                  "_id": "USTH_DS_ID_01190",
+                  "_parent": {
+                    "$ref": "USTH_DS_ID_01189"
+                  },
+                  "name": "Seq3_Worker_And_DataNode_Crash_Recovery_Interaction",
+                  "participants": [
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01193",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "SparkMaster_Driver",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01192"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01195",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "Worker_1_Healthy",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01194"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01197",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "Worker_2_Crashed",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01196"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01199",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "HDFSNameNode",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01198"
+                      }
+                    },
+                    {
+                      "_type": "UMLLifeline",
+                      "_id": "USTH_DS_ID_01201",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "DataNode_1_Replica",
+                      "represent": {
+                        "$ref": "USTH_DS_ID_01200"
+                      }
+                    }
+                  ],
+                  "messages": [
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01202",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "runTask(Partition_P1)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01193"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01195"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01203",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "runTask(Partition_P2)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01193"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01197"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01204",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "P1_Completed",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01195"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01193"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01205",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "Heartbeat_Timeout_ExecutorLost",
+                      "messageSort": "asynchSignal",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01197"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01193"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01206",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "getAliveReplicaLocation(Block_P2)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01193"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01199"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01207",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "DataNode_1_Replica",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01199"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01193"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01208",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "rescheduleTask_FromRDDLineage(Partition_P2)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01193"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01195"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01209",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "readReplicatedBlock(Block_P2)",
+                      "messageSort": "synchCall",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01195"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01201"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01210",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "Block_P2_Data",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01201"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01195"
+                      }
+                    },
+                    {
+                      "_type": "UMLMessage",
+                      "_id": "USTH_DS_ID_01211",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "P2_Recomputed_Success",
+                      "messageSort": "reply",
+                      "source": {
+                        "$ref": "USTH_DS_ID_01195"
+                      },
+                      "target": {
+                        "$ref": "USTH_DS_ID_01193"
+                      }
+                    }
+                  ],
+                  "ownedElements": [
+                    {
+                      "_type": "UMLSeqDiagram",
+                      "_id": "USTH_DS_ID_01191",
+                      "_parent": {
+                        "$ref": "USTH_DS_ID_01190"
+                      },
+                      "name": "Seq3_Worker_And_DataNode_Crash_Recovery"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

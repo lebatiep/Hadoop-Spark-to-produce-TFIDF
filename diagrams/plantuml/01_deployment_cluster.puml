@@ -1,0 +1,44 @@
+@startuml
+title Deployment Diagram - Hadoop HDFS & Apache Spark Cluster (Docker Linux)
+skinparam shadowing false
+skinparam componentStyle uml2
+
+cloud "External Internet" {
+  node "Wikipedia Servers" <<external>> {
+    artifact "HTTPS :443 (/wiki/*)" as WikiAPI
+  }
+}
+
+node "Linux / WSL2 Host (Docker Network: ds-cluster-net)" {
+  node "Client / Driver Node" <<device>> {
+    artifact "run_pipeline.sh & urls.txt" as CLI
+    node "Spark Driver (PySpark)" <<executionEnvironment>> as Driver
+    artifact "Search CLI / Web UI" as SearchUI
+  }
+
+  package "Control Plane" {
+    node "HDFS NameNode" <<container>> as NN {
+      artifact "NameNode (:9870 UI / :9000 IPC)"
+    }
+    node "Spark Master" <<container>> as SM {
+      artifact "Master (:8080 UI / :7077 RPC)"
+    }
+  }
+
+  package "Data & Compute Plane (Co-located for Data Locality)" {
+    node "Worker Node 1..N (Scale-out)" <<container>> as WN {
+      node "Spark Worker (Executor + Python)" <<executionEnvironment>> as SW
+      node "HDFS DataNode (Block Replicas)" <<executionEnvironment>> as DN
+      SW <--> DN : Local Disk I/O (Data Locality)
+    }
+  }
+}
+
+CLI --> Driver
+Driver --> SM : Submit DAG (:7077)
+Driver --> NN : Block Metadata (:9000)
+SM --> SW : Launch Tasks
+NN <--> DN : Heartbeat & Replication=2
+SW --> WikiAPI : Parallel HTTPS GET (Retry + Backoff)
+SearchUI --> NN : Query /output/merged_tfidf
+@enduml

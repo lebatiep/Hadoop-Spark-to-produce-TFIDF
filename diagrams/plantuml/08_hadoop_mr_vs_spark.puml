@@ -1,0 +1,46 @@
+@startuml
+title Architecture Comparison: Hadoop MapReduce (3 Disk Jobs) vs. Apache Spark (In-Memory DAG)
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "Traditional Hadoop MapReduce (High Disk I/O Latency)" #FFF5F5 {
+  database "HDFS
+Clean Docs" as H0
+  rectangle "MR Job 1
+Count(term, doc)" as J1 #FADBD8
+  database "HDFS Disk
+Temp Write/Read 1" as D1
+  rectangle "MR Job 2
+Doc Length & TF(t,d)" as J2 #FADBD8
+  database "HDFS Disk
+Temp Write/Read 2" as D2
+  rectangle "MR Job 3
+DF(t), IDF & Merge" as J3 #FADBD8
+  database "HDFS
+Merged Output" as HOut
+  H0 -> J1
+  J1 -> D1
+  D1 -> J2
+  J2 -> D2
+  D2 -> J3
+  J3 -> HOut
+}
+
+package "Apache Spark Advanced MapReduce (Unified In-Memory DAG)" #F0FDF4 {
+  database "HDFS
+Clean Docs" as S0
+  rectangle "Stage 1 (RAM)
+Parse + Combiner TF + .cache()" as S1 #D4EFDF
+  rectangle "Stage 2 (RAM)
+Broadcast(N) + Shuffle DF & IDF" as S2 #D4EFDF
+  rectangle "Stage 3 (RAM)
+Co-partitioned Join & Global Merge" as S3 #D4EFDF
+  database "HDFS
+Merged Output
+(1 Final Write)" as SOut
+  S0 -> S1
+  S1 -> S2 : RAM Shuffle
+  S2 -> S3 : RAM Join
+  S3 -> SOut
+}
+@enduml
