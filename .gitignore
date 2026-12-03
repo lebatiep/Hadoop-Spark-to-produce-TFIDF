@@ -1,0 +1,45 @@
+# Python & PySpark
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Spark & Hadoop local runtime artifacts
+metastore_db/
+spark-warehouse/
+derby.log
+logs/
+*.crc
+hs_err_pid*
+
+# Large crawled datasets & outputs (stored in HDFS, do NOT commit to Git!)
+data/raw/
+data/clean/
+data/output/
+output/
+*.parquet
+!data/mock/*.jsonl
+!data/urls/*.txt
+
+# Docker volumes
+infra/volumes/
+infra/hadoop_data/
+infra/namenode_data/
+infra/datanode_data/
+
+# IDEs & OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
