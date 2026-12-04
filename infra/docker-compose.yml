@@ -1,0 +1,58 @@
+services:
+  namenode:
+    image: apache/hadoop:3.3.6
+    user: root
+    container_name: namenode
+    hostname: namenode
+    command: >
+      bash -c "if [ ! -d /hadoop/dfs/name/current ]; then
+        hdfs namenode -format -force -nonInteractive;
+      fi && hdfs namenode"
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    volumes:
+      - ./core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - namenode_data:/hadoop/dfs/name
+    networks:
+      - hadoop-spark-net
+
+  datanode1:
+    image: apache/hadoop:3.3.6
+    user: root
+    container_name: datanode1
+    hostname: datanode1
+    command: ["hdfs", "datanode"]
+    depends_on:
+      - namenode
+    volumes:
+      - ./core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - datanode1_data:/hadoop/dfs/data
+    networks:
+      - hadoop-spark-net
+
+  datanode2:
+    image: apache/hadoop:3.3.6
+    user: root
+    container_name: datanode2
+    hostname: datanode2
+    command: ["hdfs", "datanode"]
+    depends_on:
+      - namenode
+    volumes:
+      - ./core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
+      - ./hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
+      - datanode2_data:/hadoop/dfs/data
+    networks:
+      - hadoop-spark-net
+
+volumes:
+  namenode_data:
+  datanode1_data:
+  datanode2_data:
+
+networks:
+  hadoop-spark-net:
+    driver: bridge
