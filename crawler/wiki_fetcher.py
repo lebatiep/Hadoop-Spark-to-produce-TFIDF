@@ -40,13 +40,14 @@ RETRYABLE_STATUS_CODES: set[int] = {429, 500, 502, 503, 504}
 
 def normalize_url(raw_url: str) -> str:
     """
-    Strip whitespace, stray backslashes/quotes, and URL fragment anchors (#section).
-    Example: 'https://en.wikipedia.org/wiki/Apache_Spark#History\\'
-          -> 'https://en.wikipedia.org/wiki/Apache_Spark'
+    Clean whitespace, quotes, Markdown backslash escapes (\\(, \\), \\#),
+    and URL fragment anchors (#section).
     """
     cleaned = raw_url.strip().strip("\"'")
     if not cleaned:
         return ""
+    # Unescape Markdown-escaped characters before parsing fragments
+    cleaned = cleaned.replace("\\(", "(").replace("\\)", ")").replace("\\#", "#")
     clean_url, _fragment = urldefrag(cleaned)
     return clean_url.rstrip("\\").strip()
 
