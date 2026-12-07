@@ -172,7 +172,6 @@ def test_preprocessor_returns_none_for_empty_or_stopword_only_pages() -> None:
         "NoiseOnly", "https://example.com", noise_only_html
     ) is None
 
-
 def test_clean_document_json_contract_and_custom_tokenizer() -> None:
     """Check single-line JSONL serialization and custom stopword/min_length overrides."""
     tokenizer = WikiTokenizer(stopwords=["customnoise"], min_length=3)
@@ -190,7 +189,6 @@ def test_clean_document_json_contract_and_custom_tokenizer() -> None:
     payload = json.loads(line)
     assert set(payload.keys()) == {"doc_id", "url", "total_terms", "tokens"}
     assert payload["total_terms"] == 2
-
 
 def test_offline_stopwords_and_mock_data_contract() -> None:
     """Verify local stopwords.txt and mock_clean_10.jsonl match Stage 2 Data Contract."""

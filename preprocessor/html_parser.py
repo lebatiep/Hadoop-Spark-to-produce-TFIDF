@@ -39,7 +39,6 @@ DEFAULT_JUNK_SELECTORS: tuple[str, ...] = (
     ".thumb",
 )
 
-
 class WikiHTMLParser:
     """Extracts clean plain text from raw Wikipedia HTML pages."""
 

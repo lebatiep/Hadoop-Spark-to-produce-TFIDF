@@ -104,7 +104,6 @@ class WikiTextPreprocessor:
         """Tokenize plain text and remove stopwords and numeric noise."""
         return self.tokenizer.tokenize(text)
 
-
     def transform(
         self,
         doc_id: str,
@@ -129,7 +128,6 @@ class WikiTextPreprocessor:
             tokens=tokens,
         )
 
-
     def transform_raw_record(self, record: dict) -> CleanDocument | None:
         """Validate a Stage 1 RawWikiPage dict and transform it into CleanDocument."""
         if not isinstance(record, dict):
@@ -145,12 +143,10 @@ class WikiTextPreprocessor:
 
         return self.transform(doc_id, url, html)
 
-
 #6. Convenience functions & Stage 1 -> Stage 2 JSONL runner
 def tokenize_text(text: str | None) -> list[str]:
     """Convenience function to tokenize text with default offline stopwords."""
     return WikiTokenizer().tokenize(text)
-
 
 def clean_raw_jsonl(input_path: Path | str, output_path: Path | str) -> tuple[int, int]:
     """Read Stage 1 JSONL, deduplicate doc_id, and write Stage 2 CleanDocument JSONL."""
@@ -182,7 +178,6 @@ def clean_raw_jsonl(input_path: Path | str, output_path: Path | str) -> tuple[in
             kept += 1
 
     return kept, skipped
-
 
 #7. CLI & Self-test
 if __name__ == "__main__":
