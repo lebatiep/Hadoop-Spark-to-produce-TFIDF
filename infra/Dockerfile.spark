@@ -1,0 +1,15 @@
+FROM apache/spark:3.5.1-python3
+
+USER root
+
+
+RUN pip install --no-cache-dir \
+    beautifulsoup4 \
+    requests \
+    lxml
+
+
+ENV PYSPARK_PYTHON=python3
+ENV PYSPARK_DRIVER_PYTHON=python3
+
+WORKDIR /workspace
