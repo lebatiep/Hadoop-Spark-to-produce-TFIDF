@@ -3,7 +3,7 @@
 import re
 from typing import Iterable
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, FeatureNotFound
 
 # Default CSS selectors for Wikipedia boilerplate and non-article elements
 DEFAULT_JUNK_SELECTORS: tuple[str, ...] = (
@@ -79,7 +79,7 @@ class WikiHTMLParser:
         """Build a BeautifulSoup tree, falling back to html.parser if lxml is unavailable."""
         try:
             return BeautifulSoup(html, self.parser_backend)
-        except Exception:
+        except FeatureNotFound:
             return BeautifulSoup(html, "html.parser")
 
 def extract_clean_text(html: str | None) -> str:

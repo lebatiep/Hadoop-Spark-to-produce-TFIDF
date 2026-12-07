@@ -10,6 +10,7 @@ from preprocessor.tokenizer import (
     CleanDocument,
     WikiTextPreprocessor,
     WikiTokenizer,
+    clean_raw_jsonl,
     load_stopwords,
     tokenize_text,
 )
@@ -222,3 +223,34 @@ def test_offline_stopwords_and_mock_data_contract() -> None:
             and not tok.isdigit()
             for tok in record["tokens"]
         )
+
+
+def test_stage1_raw_jsonl_cleaner_filters_and_deduplicates(tmp_path: Path) -> None:
+    """Verify Stage 1 -> Stage 2 JSONL cleaning drops bad rows and duplicate doc_ids."""
+    raw_file = tmp_path / "raw.jsonl"
+    clean_file = tmp_path / "clean.jsonl"
+    html_ok = (
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        "<p>Apache Spark</p></div></div>"
+    )
+    html_empty = (
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        "<p>The is 2024</p></div></div>"
+    )
+
+    rows = [
+        json.dumps({"doc_id": "Spark", "url": "https://en.wikipedia.org/wiki/Spark", "status": 200, "html": html_ok}),
+        "{broken json",
+        json.dumps({"doc_id": "Spark", "url": "https://en.wikipedia.org/wiki/Spark", "status": 200, "html": html_ok}),
+        json.dumps({"doc_id": "   ", "url": "https://en.wikipedia.org/wiki/Blank", "status": 200, "html": html_ok}),
+        json.dumps({"doc_id": "NotFound", "url": "https://en.wikipedia.org/wiki/NotFound", "status": 404, "html": html_ok}),
+        json.dumps({"doc_id": "StopOnly", "url": "https://en.wikipedia.org/wiki/StopOnly", "status": 200, "html": html_empty}),
+        json.dumps({"doc_id": "Hadoop", "url": "https://en.wikipedia.org/wiki/Hadoop", "status": 200, "html": html_ok}),
+    ]
+    raw_file.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    kept, skipped = clean_raw_jsonl(raw_file, clean_file)
+    assert (kept, skipped) == (2, 5)
+
+    out_lines = clean_file.read_text(encoding="utf-8").splitlines()
+    assert [json.loads(line)["doc_id"] for line in out_lines] == ["Spark", "Hadoop"]

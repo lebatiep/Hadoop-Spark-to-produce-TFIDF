@@ -1,6 +1,7 @@
 
 """NLP tokenizer, stopword filter, and end-to-end text preprocessor."""
 
+import argparse
 import json
 import re
 from dataclasses import dataclass
@@ -103,6 +104,7 @@ class WikiTextPreprocessor:
         """Tokenize plain text and remove stopwords and numeric noise."""
         return self.tokenizer.tokenize(text)
 
+
     def transform(
         self,
         doc_id: str,
@@ -110,57 +112,123 @@ class WikiTextPreprocessor:
         html: str | None,
     ) -> CleanDocument | None:
         """Transform raw Wikipedia HTML into a CleanDocument, or None if empty."""
+        if not doc_id or not isinstance(doc_id, str) or not doc_id.strip():
+            return None
+
+        clean_url = url.strip() if isinstance(url, str) else ""
+
         clean_text = self.extract_clean_text(html)
         tokens = self.tokenize_and_filter(clean_text)
         # Skip empty documents to avoid division-by-zero in TF calculation
         if not tokens:
             return None
         return CleanDocument(
-            doc_id=doc_id,
-            url=url,
+            doc_id=doc_id.strip(),
+            url=clean_url,
             total_terms=len(tokens),
             tokens=tokens,
         )
 
-#6. Convenience functions
+
+    def transform_raw_record(self, record: dict) -> CleanDocument | None:
+        """Validate a Stage 1 RawWikiPage dict and transform it into CleanDocument."""
+        if not isinstance(record, dict):
+            return None
+        if record.get("status") != 200:
+            return None
+
+        doc_id = record.get("doc_id")
+        url = record.get("url")
+        html = record.get("html")
+        if not isinstance(doc_id, str) or not isinstance(url, str):
+            return None
+
+        return self.transform(doc_id, url, html)
+
+
+#6. Convenience functions & Stage 1 -> Stage 2 JSONL runner
 def tokenize_text(text: str | None) -> list[str]:
     """Convenience function to tokenize text with default offline stopwords."""
     return WikiTokenizer().tokenize(text)
 
-#7. Self-test
+
+def clean_raw_jsonl(input_path: Path | str, output_path: Path | str) -> tuple[int, int]:
+    """Read Stage 1 JSONL, deduplicate doc_id, and write Stage 2 CleanDocument JSONL."""
+    preprocessor = WikiTextPreprocessor()
+    src, dst = Path(input_path), Path(output_path)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+
+    seen_ids: set[str] = set()
+    kept = skipped = 0
+
+    with (
+        src.open("r", encoding="utf-8") as fin,
+        dst.open("w", encoding="utf-8", newline="\n") as fout,
+    ):
+        for line in fin:
+            if not line.strip():
+                continue
+            try:
+                doc = preprocessor.transform_raw_record(json.loads(line))
+            except json.JSONDecodeError:
+                doc = None
+
+            if doc is None or doc.doc_id in seen_ids:
+                skipped += 1
+                continue
+
+            seen_ids.add(doc.doc_id)
+            fout.write(doc.to_json_line() + "\n")
+            kept += 1
+
+    return kept, skipped
+
+
+#7. CLI & Self-test
 if __name__ == "__main__":
-    #Test 1: Tokenization and stopword filtering
-    sample_text = (
-        "Apache Spark 3.5 processes big data via RDD and HTTP2! "
-        "See [1] ISBN 978, retrieved 2024 from Wikipedia."
-    )
-    tokens = tokenize_text(sample_text)
-    print("Tokens:", tokens)
-    assert "spark" in tokens
-    assert "http2" in tokens
-    assert "978" not in tokens
-    assert "2024" not in tokens
-    assert "isbn" not in tokens
-    assert "retrieved" not in tokens
+    cli = argparse.ArgumentParser(description="Clean Stage 1 JSONL to Stage 2 JSONL.")
+    cli.add_argument("--input", type=Path, help="Stage 1 RawWikiPage JSONL path")
+    cli.add_argument("--output", type=Path, help="Stage 2 CleanDocument JSONL path")
+    args = cli.parse_args()
 
-    #Test 2: End-to-end HTML preprocessing
-    sample_html = (
-        '<div id="mw-content-text"><div class="mw-parser-output">'
-        "<p>MapReduce runs in parallel (2004).</p>"
-        "</div></div>"
-    )
-    doc = WikiTextPreprocessor().transform(
-        "MapReduce",
-        "https://en.wikipedia.org/wiki/MapReduce",
-        sample_html,
-    )
-    assert doc is not None
-    print("CleanDocument JSONL:", doc.to_json_line())
+    if args.input and args.output:
+        kept, skipped = clean_raw_jsonl(args.input, args.output)
+        print(f"Done! Kept: {kept} | Skipped: {skipped} | Output: {args.output}")
+    elif args.input or args.output:
+        cli.error("Please provide both --input and --output.")
+    else:
+        #Test 1: Tokenization and stopword filtering
+        sample_text = (
+            "Apache Spark 3.5 processes big data via RDD and HTTP2! "
+            "See [1] ISBN 978, retrieved 2024 from Wikipedia."
+        )
+        tokens = tokenize_text(sample_text)
+        print("Tokens:", tokens)
+        assert "spark" in tokens
+        assert "http2" in tokens
+        assert "978" not in tokens
+        assert "2024" not in tokens
+        assert "isbn" not in tokens
+        assert "retrieved" not in tokens
 
-    #Test 3: Empty document handling
-    assert WikiTextPreprocessor().transform(
-        "Empty",
-        "https://example.com",
-        "",
-    ) is None
-    print("SELF-TEST PASSED!")
+        #Test 2: End-to-end HTML preprocessing
+        sample_html = (
+            '<div id="mw-content-text"><div class="mw-parser-output">'
+            "<p>MapReduce runs in parallel (2004).</p>"
+            "</div></div>"
+        )
+        doc = WikiTextPreprocessor().transform(
+            "MapReduce",
+            "https://en.wikipedia.org/wiki/MapReduce",
+            sample_html,
+        )
+        assert doc is not None
+        print("CleanDocument JSONL:", doc.to_json_line())
+
+        #Test 3: Empty document handling
+        assert WikiTextPreprocessor().transform(
+            "Empty",
+            "https://example.com",
+            "",
+        ) is None
+        print("SELF-TEST PASSED!")
