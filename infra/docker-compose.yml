@@ -62,7 +62,7 @@ services:
       - "7077:7077"
       - "4040:4040"
     volumes:
-      - ..:/workspace
+      - ..:/workspace:z
     networks:
       - hadoop-spark-net
 
@@ -81,7 +81,7 @@ services:
     depends_on:
       - spark-master
     volumes:
-      - ..:/workspace
+      - ..:/workspace:z
     networks:
       - hadoop-spark-net
 
@@ -100,7 +100,7 @@ services:
     depends_on:
       - spark-master
     volumes:
-      - ..:/workspace
+      - ..:/workspace:z
     networks:
       - hadoop-spark-net
 
@@ -119,7 +119,7 @@ services:
     depends_on:
       - spark-master
     volumes:
-      - ..:/workspace
+      - ..:/workspace:z
     networks:
       - hadoop-spark-net
 
