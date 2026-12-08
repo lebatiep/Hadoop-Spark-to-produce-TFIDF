@@ -6,7 +6,7 @@
     DISTRIBUTED FAULT-TOLERANCE: SPARK LINEAGE &amp; HDFS REPLICA FAILOVER
   </text>
   <text x="560" y="75" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" fill="#4b5563">
-    benchmarks/fault_spark.sh &amp; fault_hdfs.sh  •  Zero Data Loss  •  Max Numerical Drift = 0.0 (&lt; 1e-12)
+    Live Container Crash Injection  •  Spark RDD Lineage Replay  •  2-Way HDFS Replica Failover
   </text>
 
   <!-- ================= TOP LANE: COMPUTE FAULT (SPARK WORKER CRASH) ================= -->
@@ -43,7 +43,7 @@
   <text x="955" y="182" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#1e5622">4. Job Succeeds</text>
   <text x="955" y="206" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#111111">Task Attempt #2 OK</text>
   <text x="955" y="228" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#111111">47,808 Terms Intact</text>
-  <text x="955" y="254" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" font-weight="bold" fill="#1e5622">Max Diff = 0.0</text>
+  <text x="955" y="254" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" font-weight="bold" fill="#1e5622">Zero Data Loss!</text>
 
   <!-- ================= BOTTOM LANE: STORAGE FAULT (HDFS DATANODE CRASH) ================= -->
   <rect x="38" y="346" width="1044" height="232" rx="10" fill="#f3faf1" stroke="#2e7d32" stroke-width="1.8"/>
