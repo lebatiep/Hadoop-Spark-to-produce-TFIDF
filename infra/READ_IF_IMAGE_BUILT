@@ -1,0 +1,4 @@
+The old image uses old Python (3.8.10) and sets PYTHONPATH incorrectly. If you are using the old image, run the following commands:
+
+docker compose -f docker-compose.yml build spark-master spark-worker-1 spark-worker-2 spark-worker-3
+docker compose -f docker-compose.yml up -d --force-recreate spark-master spark-worker-1 spark-worker-2 spark-worker-3
