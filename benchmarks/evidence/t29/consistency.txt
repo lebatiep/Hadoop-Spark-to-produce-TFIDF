@@ -1,0 +1,1 @@
+PASS documents=500 pairs=250479 max_error=0 tolerance=<1e-6
