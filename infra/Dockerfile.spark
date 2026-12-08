@@ -1,15 +1,31 @@
+# Stage 1: obtain a modern CPython without touching apt.
+#
+# The Spark 3.5.1 image is Ubuntu 20.04 (glibc 2.31) and ships Python 3.8,
+# which cannot evaluate runtime PEP 585 aliases such as `tuple[str, ...]`.
+# Debian bullseye has the same glibc (2.31) and libssl1.1 ABI as Ubuntu 20.04,
+# so this interpreter can simply be copied into the Spark image.
+FROM python:3.11-slim-bullseye AS python311
+
+
 FROM apache/spark:3.5.1-python3
 
 USER root
 
 
-RUN pip install --no-cache-dir \
+# Copy CPython 3.11 (binary, stdlib, pip, ssl) from the official python image.
+# No `apt-get update`, no PPA: one registry pull instead of archive indexes.
+COPY --from=python311 /usr/local /usr/local
+
+
+# Make PySpark use 3.11 for both the driver and the executors.
+ENV PYSPARK_PYTHON=/usr/local/bin/python3.11
+ENV PYSPARK_DRIVER_PYTHON=/usr/local/bin/python3.11
+
+
+RUN /usr/local/bin/python3.11 -m pip install --no-cache-dir \
     beautifulsoup4 \
     requests \
     lxml
 
-
-ENV PYSPARK_PYTHON=python3
-ENV PYSPARK_DRIVER_PYTHON=python3
-
+ENV PYTHONPATH=/workspace
 WORKDIR /workspace
