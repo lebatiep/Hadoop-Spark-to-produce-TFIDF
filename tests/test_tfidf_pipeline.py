@@ -25,6 +25,7 @@ from spark_jobs.tfidf_pipeline import (
     compute_idf_from_df,
     compute_tfidf_dag,
     format_tfidf_json_line,
+    recommend_num_partitions,
     simulate_tfidf_pipeline_in_memory,
 )
 
@@ -123,6 +124,19 @@ class TestTFIDFPipelinePureAndConsistency(unittest.TestCase):
             compute_idf_from_df(0, 1)
         with self.assertRaises(ValueError):
             compute_idf_from_df(5, 0)
+
+    def test_recommend_num_partitions_worker_core_tuning(self) -> None:
+        # Default 3-worker x 1-core cluster -> 6 partitions (2x total cores)
+        self.assertEqual(recommend_num_partitions(default_parallelism=3), 6)
+        # Scale-out table: 2, 4, 6, 8 cores -> 4, 8, 12, 16 partitions
+        self.assertEqual(recommend_num_partitions(default_parallelism=2), 4)
+        self.assertEqual(recommend_num_partitions(default_parallelism=4), 8)
+        self.assertEqual(recommend_num_partitions(default_parallelism=6), 12)
+        self.assertEqual(recommend_num_partitions(default_parallelism=8), 16)
+        # Explicit CLI --partitions override takes precedence
+        self.assertEqual(recommend_num_partitions(default_parallelism=3, requested_partitions=9), 9)
+        with self.assertRaises(ValueError):
+            recommend_num_partitions(default_parallelism=3, requested_partitions=0)
 
     def test_mock_clean_10_matches_serial_oracle_within_1e_12(self) -> None:
         self.assertTrue(MOCK_10_PATH.exists(), f"Missing {MOCK_10_PATH}")
