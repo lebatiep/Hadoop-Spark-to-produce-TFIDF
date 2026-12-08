@@ -27,5 +27,7 @@ RUN /usr/local/bin/python3.11 -m pip install --no-cache-dir \
     requests \
     lxml
 
+ENV PYSPARK_PYTHON=python3
+ENV PYSPARK_DRIVER_PYTHON=python3
 ENV PYTHONPATH=/workspace
 WORKDIR /workspace
