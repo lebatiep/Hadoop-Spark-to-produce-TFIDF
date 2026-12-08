@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620">
+  <rect x="0" y="0" width="1120" height="620" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="588" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="52" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#1b365d">
+    DISTRIBUTED WIKIPEDIA INGESTION, 2-STAGE DEDUP &amp; OFFLINE NLP PIPELINE
+  </text>
+  <text x="560" y="76" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" fill="#4b5563">
+    pipeline/crawl_to_hdfs.py  •  159.05 MB Raw HTML  -&gt;  7.47 MB Clean JSONL (-95.30% Boilerplate Reduction)
+  </text>
+
+  <!-- Stage 0 Input File Box -->
+  <rect x="46" y="195" width="142" height="175" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.7"/>
+  <text x="117" y="232" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#1b365d">Stage 0</text>
+  <text x="117" y="255" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">Seed URLs</text>
+  <line x1="64" y1="270" x2="170" y2="270" stroke="#222222" stroke-width="1.1"/>
+  <text x="117" y="295" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#1b365d">urls_200.txt</text>
+  <text x="117" y="317" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111111">200 Wiki Pages</text>
+  <text x="117" y="337" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#4b5563">Distributed Sys</text>
+  <text x="117" y="355" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#4b5563">CS &amp; AI Corpus</text>
+
+  <line x1="188.0" y1="282.0" x2="221.0" y2="282.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="228.0,282.0 218.0,286.6 218.0,277.4" fill="#1f2937"/>
+
+  <!-- Stage 1 Container: Distributed Crawler -->
+  <rect x="230" y="114" width="320" height="340" rx="12" fill="#f3faf1" stroke="#2e7d32" stroke-width="1.8"/>
+  <text x="390" y="142" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#1e5622">
+    Stage 1: Distributed Crawler
+  </text>
+  <text x="390" y="161" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#4b5563">
+    crawler/distributed_crawler.py
+  </text>
+
+  <rect x="252" y="178" width="276" height="68" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.5"/>
+  <text x="390" y="203" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">1. Pre-Fetch URL Dedup</text>
+  <text x="390" y="224" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Strip #anchors • Decode %XX</text>
+
+  <line x1="390.0" y1="246.0" x2="390.0" y2="265.0" stroke="#1f2937" stroke-width="1.8"/><polygon points="390.0,272.0 385.4,262.0 394.6,262.0" fill="#1f2937"/>
+
+  <rect x="252" y="274" width="276" height="74" rx="10" fill="#9fc896" stroke="#222222" stroke-width="1.5"/>
+  <text x="390" y="300" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">2. Polite Parallel Fetchers</text>
+  <text x="390" y="320" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">Wikimedia User-Agent • Jitter</text>
+  <text x="390" y="337" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#8b0000">Exp. Backoff on HTTP 429/5xx</text>
+
+  <line x1="390.0" y1="348.0" x2="390.0" y2="367.0" stroke="#1f2937" stroke-width="1.8"/><polygon points="390.0,374.0 385.4,364.0 394.6,364.0" fill="#1f2937"/>
+
+  <rect x="252" y="376" width="276" height="62" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.5"/>
+  <text x="390" y="401" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">3. Post-Redirect Dedup</text>
+  <text x="390" y="422" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">&lt;link rel="canonical"&gt; -&gt; doc_id</text>
+
+  <line x1="550.0" y1="282.0" x2="585.0" y2="282.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="592.0,282.0 582.0,286.6 582.0,277.4" fill="#1f2937"/>
+
+  <!-- Stage 2 Container: HTML Parser & Offline NLP -->
+  <rect x="594" y="114" width="320" height="340" rx="12" fill="#fffaf3" stroke="#b45f06" stroke-width="1.8"/>
+  <text x="754" y="142" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#783f04">
+    Stage 2: HTML &amp; NLP Preprocessor
+  </text>
+  <text x="754" y="161" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#4b5563">
+    preprocessor/html_parser.py &amp; tokenizer.py
+  </text>
+
+  <rect x="616" y="178" width="276" height="72" rx="10" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="754" y="203" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">1. WikiHTMLParser (DOM)</text>
+  <text x="754" y="222" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">Keep #mw-content-text body</text>
+  <text x="754" y="239" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#8b0000">Strip infobox, toc, refs (-95.3%)</text>
+
+  <line x1="754.0" y1="250.0" x2="754.0" y2="269.0" stroke="#1f2937" stroke-width="1.8"/><polygon points="754.0,276.0 749.4,266.0 758.6,266.0" fill="#1f2937"/>
+
+  <rect x="616" y="278" width="276" height="70" rx="10" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="754" y="303" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">2. Offline WikiTokenizer</text>
+  <text x="754" y="322" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">[a-z0-9]{2+} • Drop pure digits</text>
+  <text x="754" y="339" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">226 stopwords (isbn, doi, pdf)</text>
+
+  <line x1="754.0" y1="348.0" x2="754.0" y2="367.0" stroke="#1f2937" stroke-width="1.8"/><polygon points="754.0,374.0 749.4,364.0 758.6,364.0" fill="#1f2937"/>
+
+  <rect x="616" y="376" width="276" height="62" rx="10" fill="#d9ead3" stroke="#222222" stroke-width="1.5"/>
+  <text x="754" y="401" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">3. Zero-Division Guard</text>
+  <text x="754" y="422" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1e5622">Drop empty docs (total_terms &gt;= 1)</text>
+
+  <line x1="914.0" y1="282.0" x2="947.0" y2="282.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="954.0,282.0 944.0,286.6 944.0,277.4" fill="#1f2937"/>
+
+  <!-- Output HDFS Cylinder -->
+  <g transform="translate(956, 178)">
+    <path d="M 0,22 L 0,185 A 58,18 0 0,0 116,185 L 116,22 Z" fill="#9fc896" stroke="#222222" stroke-width="1.7"/>
+    <ellipse cx="58" cy="22" rx="58" ry="18" fill="#cde5c7" stroke="#222222" stroke-width="1.7"/>
+    <text x="58" y="72" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#ffffff">HDFS</text>
+    <text x="58" y="94" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">/data/clean</text>
+    <text x="58" y="120" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1f2937">part-00000</text>
+    <text x="58" y="138" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1f2937">..part-00003</text>
+    <text x="58" y="164" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#1e5622">Rep = 2</text>
+  </g>
+
+  <!-- Bottom Stage 2 JSONL Contract Strip -->
+  <rect x="64" y="486" width="992" height="84" rx="10" fill="#f9fbfd" stroke="#222222" stroke-width="1.5"/>
+  <text x="560" y="514" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#1b365d">
+    Stage 2 CleanDocument JSONL Contract (Consumed by Spark Core Stage 3A &amp; 3B)
+  </text>
+  <text x="560" y="544" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#111111">
+    {"doc_id": "Apache_Spark", "url": "https://en.wikipedia.org/wiki/Apache_Spark", "total_terms": 2229, "tokens": ["apache", "spark", ...]}
+  </text>
+</svg>

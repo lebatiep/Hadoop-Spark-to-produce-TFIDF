@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="690" viewBox="0 0 1120 690">
+  <rect x="0" y="0" width="1120" height="690" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="658" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="54" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="21.5" font-weight="bold" fill="#1b365d">
+    DISTRIBUTED DOCKER HADOOP HDFS &amp; APACHE SPARK CLUSTER ARCHITECTURE
+  </text>
+  <text x="560" y="78" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" fill="#4b5563">
+    infra/docker-compose.yml  •  Internal Bridge Network: hadoop-spark-net (7 Linux Containers)
+  </text>
+
+  <!-- Left Green Callout: HDFS NameNode -->
+  <rect x="70" y="128" width="265" height="66" rx="4" fill="#a8d08d" stroke="#222222" stroke-width="1.6"/>
+  <text x="202" y="154" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#111111">HDFS NameNode</text>
+  <text x="202" y="177" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">Port :9870 (UI) / :9000 (RPC)</text>
+  <line x1="335.0" y1="161.0" x2="427.0" y2="152.6" stroke="#1f2937" stroke-width="1.9"/><polygon points="434.0,152.0 424.5,157.5 423.6,148.3" fill="#1f2937"/>
+
+  <!-- Center Master Monitor + Server Tower Icon -->
+  <rect x="440" y="104" width="156" height="104" rx="4" fill="#1f2937"/>
+  <rect x="447" y="111" width="142" height="86" fill="#ffffff"/>
+  <text x="518" y="142" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#111111">Master</text>
+  <text x="518" y="164" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13" fill="#374151">Control Plane</text>
+  <text x="518" y="183" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1b365d">broadcast(N=200)</text>
+  <polygon points="503,208 533,208 543,228 493,228" fill="#1f2937"/>
+  <rect x="478" y="228" width="80" height="6" rx="2" fill="#1f2937"/>
+
+  <rect x="610" y="104" width="58" height="130" rx="4" fill="#1f2937"/>
+  <rect x="619" y="118" width="40" height="6" fill="#ffffff"/>
+  <rect x="619" y="131" width="40" height="6" fill="#ffffff"/>
+  <rect x="619" y="144" width="40" height="6" fill="#ffffff"/>
+  <circle cx="648" cy="170" r="4.5" fill="#a8d08d"/>
+  <rect x="638" y="202" width="18" height="18" rx="2" fill="#ffffff"/>
+
+  <!-- Right Green Callout: Spark Master & Driver -->
+  <rect x="765" y="120" width="285" height="80" rx="4" fill="#a8d08d" stroke="#222222" stroke-width="1.6"/>
+  <text x="907" y="146" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#111111">Spark Master &amp; Driver</text>
+  <text x="907" y="168" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">:8080 (Master) • :7077 (RPC)</text>
+  <text x="907" y="187" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#8b0000">:4040 (Live Spark DAG UI)</text>
+  <line x1="765.0" y1="160.0" x2="681.0" y2="152.6" stroke="#1f2937" stroke-width="1.9"/><polygon points="674.0,152.0 684.4,148.3 683.6,157.5" fill="#1f2937"/>
+
+  <!-- Orthogonal Distribution Bus Lines from Master to 3 Worker Cubes -->
+  <line x1="554" y1="236" x2="554" y2="274" stroke="#1f2937" stroke-width="2"/>
+  <line x1="205" y1="274" x2="905" y2="274" stroke="#1f2937" stroke-width="2"/>
+
+  <!-- ================= 3D WORKER CUBE 1 ================= -->
+  <g transform="translate(65, 312)">
+    <polygon points="0,34 34,0 304,0 270,34" fill="#d9e7f5" stroke="#222222" stroke-width="1.6"/>
+    <polygon points="270,34 304,0 304,266 270,300" fill="#b4cce6" stroke="#222222" stroke-width="1.6"/>
+    <rect x="0" y="34" width="270" height="266" fill="#cfe2f3" stroke="#222222" stroke-width="1.6"/>
+
+    <text x="135" y="62" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#111111">Slave / Worker Node 1</text>
+
+    <rect x="24" y="76" width="222" height="48" rx="7" fill="#b6d7a8" stroke="#222222" stroke-width="1.5"/>
+    <text x="135" y="98" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#111111">HDFS datanode1</text>
+    <text x="135" y="116" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Blocks /data/clean (Rep=2)</text>
+
+    <rect x="24" y="136" width="222" height="58" rx="8" fill="#f4cccc" stroke="#222222" stroke-width="1.5"/>
+    <text x="135" y="160" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#111111">spark-worker-1</text>
+    <text x="135" y="181" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">1 Core • 1GB RAM • Part 0,1</text>
+
+    <rect x="20" y="208" width="108" height="34" rx="6" fill="#e8f1fa" stroke="#222222" stroke-width="1.4"/>
+    <text x="74" y="230" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Map + Comb</text>
+
+    <rect x="138" y="208" width="112" height="34" rx="6" fill="#e8f1fa" stroke="#222222" stroke-width="1.4"/>
+    <text x="194" y="230" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">RAM .cache()</text>
+
+    <rect x="45" y="252" width="180" height="34" rx="6" fill="#d9ead3" stroke="#222222" stroke-width="1.4"/>
+    <text x="135" y="274" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Local Join &amp; Reduce</text>
+  </g>
+
+  <!-- ================= 3D WORKER CUBE 2 ================= -->
+  <g transform="translate(415, 312)">
+    <polygon points="0,34 34,0 304,0 270,34" fill="#d9e7f5" stroke="#222222" stroke-width="1.6"/>
+    <polygon points="270,34 304,0 304,266 270,300" fill="#b4cce6" stroke="#222222" stroke-width="1.6"/>
+    <rect x="0" y="34" width="270" height="266" fill="#cfe2f3" stroke="#222222" stroke-width="1.6"/>
+
+    <text x="135" y="62" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#111111">Slave / Worker Node 2</text>
+
+    <rect x="24" y="76" width="222" height="48" rx="7" fill="#b6d7a8" stroke="#222222" stroke-width="1.5"/>
+    <text x="135" y="98" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#111111">HDFS datanode2</text>
+    <text x="135" y="116" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Replica Blocks (Rep=2)</text>
+
+    <rect x="24" y="136" width="222" height="58" rx="8" fill="#f4cccc" stroke="#222222" stroke-width="1.5"/>
+    <text x="135" y="160" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#111111">spark-worker-2</text>
+    <text x="135" y="181" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">1 Core • 1GB RAM • Part 2,3</text>
+
+    <rect x="20" y="208" width="108" height="34" rx="6" fill="#e8f1fa" stroke="#222222" stroke-width="1.4"/>
+    <text x="74" y="230" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Map + Comb</text>
+
+    <rect x="138" y="208" width="112" height="34" rx="6" fill="#e8f1fa" stroke="#222222" stroke-width="1.4"/>
+    <text x="194" y="230" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">RAM .cache()</text>
+
+    <rect x="45" y="252" width="180" height="34" rx="6" fill="#d9ead3" stroke="#222222" stroke-width="1.4"/>
+    <text x="135" y="274" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Local Join &amp; Reduce</text>
+  </g>
+
+  <!-- ================= 3D WORKER CUBE 3 ================= -->
+  <g transform="translate(765, 312)">
+    <polygon points="0,34 34,0 304,0 270,34" fill="#d9e7f5" stroke="#222222" stroke-width="1.6"/>
+    <polygon points="270,34 304,0 304,266 270,300" fill="#b4cce6" stroke="#222222" stroke-width="1.6"/>
+    <rect x="0" y="34" width="270" height="266" fill="#cfe2f3" stroke="#222222" stroke-width="1.6"/>
+
+    <text x="135" y="62" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" fill="#111111">Slave / Worker Node 3</text>
+
+    <rect x="24" y="76" width="222" height="48" rx="7" fill="#e2efda" stroke="#222222" stroke-width="1.5" stroke-dasharray="5,3"/>
+    <text x="135" y="98" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">HDFS Remote Client</text>
+    <text x="135" y="116" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">hdfs://namenode:9000</text>
+
+    <rect x="24" y="136" width="222" height="58" rx="8" fill="#f4cccc" stroke="#222222" stroke-width="1.5"/>
+    <text x="135" y="160" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#111111">spark-worker-3</text>
+    <text x="135" y="181" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">1 Core • 1GB RAM • Part 4,5</text>
+
+    <rect x="20" y="208" width="108" height="34" rx="6" fill="#e8f1fa" stroke="#222222" stroke-width="1.4"/>
+    <text x="74" y="230" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Map + Comb</text>
+
+    <rect x="138" y="208" width="112" height="34" rx="6" fill="#e8f1fa" stroke="#222222" stroke-width="1.4"/>
+    <text x="194" y="230" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">RAM .cache()</text>
+
+    <rect x="45" y="252" width="180" height="34" rx="6" fill="#d9ead3" stroke="#222222" stroke-width="1.4"/>
+    <text x="135" y="274" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Local Join &amp; Reduce</text>
+  </g>
+
+  <line x1="205.0" y1="274.0" x2="205.0" y2="337.0" stroke="#1f2937" stroke-width="2.0"/><polygon points="205.0,344.0 200.4,334.0 209.6,334.0" fill="#1f2937"/>
+  <line x1="554.0" y1="274.0" x2="554.0" y2="337.0" stroke="#1f2937" stroke-width="2.0"/><polygon points="554.0,344.0 549.4,334.0 558.6,334.0" fill="#1f2937"/>
+  <line x1="905.0" y1="274.0" x2="905.0" y2="337.0" stroke="#1f2937" stroke-width="2.0"/><polygon points="905.0,344.0 900.4,334.0 909.6,334.0" fill="#1f2937"/>
+
+  <text x="560" y="648" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="600" fill="#1b365d">
+    Data Locality &amp; Fault-Tolerance: 2-Way HDFS Block Replication (dfs.replication=2)  •  6 Spark RDD Partitions = 2 × Total Worker Cores
+  </text>
+</svg>
