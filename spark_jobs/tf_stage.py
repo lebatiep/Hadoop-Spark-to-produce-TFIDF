@@ -22,7 +22,11 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING, Iterable, Iterator
+from typing import TYPE_CHECKING, Iterable, Iterator, Tuple
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 if TYPE_CHECKING:
     from pyspark import RDD, SparkContext
@@ -36,7 +40,7 @@ logger = logging.getLogger("tf_stage")
 
 # Tuple layout kept flat to minimize Python <-> JVM serialization overhead:
 # (term, doc_id, count_in_doc, total_terms_in_doc, tf_float64)
-TFRecord = tuple[str, str, int, int, float]
+TFRecord = Tuple[str, str, int, int, float]
 
 
 # ============================================================================
@@ -145,7 +149,9 @@ def create_spark_session(
     """Create or retrieve a configured PySpark `SparkSession`."""
     from pyspark.sql import SparkSession
 
-    builder = SparkSession.builder.appName(app_name)
+    builder = SparkSession.builder.appName(app_name).config(
+        "spark.executorEnv.PYTHONPATH", _REPO_ROOT
+    )
     if master:
         builder = builder.master(master)
     return builder.getOrCreate()

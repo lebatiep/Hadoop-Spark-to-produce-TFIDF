@@ -29,7 +29,11 @@ import sys
 import time
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING, Iterable
+from typing import TYPE_CHECKING, Iterable, Tuple
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 from spark_jobs.tf_stage import (
     TFRecord,
@@ -54,7 +58,7 @@ DEFAULT_HDFS_PER_DOC_OUTPUT = "hdfs://namenode:9000/output/per_doc_tfidf"
 DEFAULT_LOCAL_MOCK_INPUT = "data/mock/mock_clean_10.jsonl"
 
 # Flat tuple layout: (term, doc_id, tf, idf, tfidf)
-TFIDFRecord = tuple[str, str, float, float, float]
+TFIDFRecord = Tuple[str, str, float, float, float]
 
 
 # ============================================================================
