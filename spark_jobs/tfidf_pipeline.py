@@ -144,6 +144,25 @@ def resolve_default_paths(
     return fallback_in, output_path
 
 
+def recommend_num_partitions(
+    default_parallelism: int,
+    requested_partitions: int | None = None,
+    cores_multiplier: int = 2,
+) -> int:
+    """Tune RDD partition count to `2x` total Spark Worker CPU cores unless overridden.
+
+    Matches the cluster scaling rule `partitions = 2 * total_worker_cores` to overlap
+    HDFS/Shuffle I/O with CPU execution and mitigate stragglers without scheduler bloat.
+    """
+    if requested_partitions is not None:
+        if requested_partitions <= 0:
+            raise ValueError(f"requested_partitions must be >= 1, got {requested_partitions}")
+        return int(requested_partitions)
+    detected_cores = max(int(default_parallelism), 1)
+    factor = max(int(cores_multiplier), 1)
+    return max(detected_cores * factor, 2)
+
+
 def compute_tfidf_dag(
     sc: SparkContext,
     dedup_docs_rdd: RDD[tuple[str, list[str]]],
@@ -195,6 +214,7 @@ def run_spark_tfidf_pipeline(
     num_partitions: int | None = None,
     overwrite: bool = False,
     top_k: int = 15,
+    keep_ui_sec: int = 0,
 ) -> dict[str, int | float]:
     """Execute the full PySpark Stage 3A Per-Document TF-IDF pipeline."""
     start_time = time.perf_counter()
@@ -211,13 +231,21 @@ def run_spark_tfidf_pipeline(
         resolved_input, resolved_output = resolve_default_paths(
             sc, input_path=input_path, output_path=output_path
         )
-        target_partitions = num_partitions or max(sc.defaultParallelism, 3)
+        detected_cores = int(sc.defaultParallelism)
+        target_partitions = recommend_num_partitions(
+            default_parallelism=detected_cores,
+            requested_partitions=num_partitions,
+        )
+        ui_url = getattr(sc, "uiWebUrl", None) or "http://localhost:4040"
 
         logger.info(
-            "Starting Spark TF-IDF Pipeline | input=%s | output=%s | partitions=%d",
+            "Starting Spark TF-IDF Pipeline | input=%s | output=%s | "
+            "worker_cores=%d | partitions=%d | dag_ui=%s",
             resolved_input,
             resolved_output or "(none)",
+            detected_cores,
             target_partitions,
+            ui_url,
         )
 
         dedup_docs_rdd = load_deduplicated_docs_rdd(
@@ -287,10 +315,18 @@ def run_spark_tfidf_pipeline(
 
         elapsed = time.perf_counter() - start_time
         logger.info("Completed Spark TF-IDF Pipeline in %.2fs", elapsed)
+        if keep_ui_sec > 0:
+            logger.info(
+                "Keeping Spark DAG Web UI alive at %s for %ds (--keep-ui-sec)...",
+                ui_url,
+                keep_ui_sec,
+            )
+            time.sleep(keep_ui_sec)
         return {
             "num_docs": num_docs,
             "vocab_size": vocab_size,
             "tfidf_records": total_records,
+            "num_partitions": target_partitions,
             "elapsed_sec": float(elapsed),
         }
     finally:
@@ -456,7 +492,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--partitions",
         type=int,
         default=None,
-        help="Number of RDD hash partitions across Spark Workers.",
+        help="Number of RDD hash partitions across Spark Workers (defaults to 2x worker cores).",
+    )
+    parser.add_argument(
+        "--keep-ui-sec",
+        type=int,
+        default=0,
+        help="Seconds to keep Spark DAG UI (:4040) alive after job completion for inspection.",
     )
     parser.add_argument(
         "--top",
@@ -517,19 +559,25 @@ def main(argv: list[str] | None = None) -> int:
             num_partitions=args.partitions,
             overwrite=args.overwrite,
             top_k=args.top,
+            keep_ui_sec=args.keep_ui_sec,
         )
         return 0
 
     # Fallback: pure-Python co-partitioned simulator on host OS without PySpark
     resolved_local_in = Path(args.input or DEFAULT_LOCAL_MOCK_INPUT)
+    tuned_local_partitions = recommend_num_partitions(
+        default_parallelism=3,
+        requested_partitions=args.partitions,
+    )
     logger.info(
-        "PySpark not found in host Python; running pure-Python Co-Partitioned DAG simulator on %s",
+        "PySpark not found in host Python; running pure-Python Co-Partitioned DAG simulator on %s (partitions=%d)",
         resolved_local_in,
+        tuned_local_partitions,
     )
     raw_lines = resolved_local_in.read_text(encoding="utf-8").splitlines()
     num_docs, records = simulate_tfidf_pipeline_in_memory(
         raw_lines,
-        num_simulated_partitions=args.partitions or 3,
+        num_simulated_partitions=tuned_local_partitions,
     )
     vocab_size = len({rec[0] for rec in records})
     logger.info(

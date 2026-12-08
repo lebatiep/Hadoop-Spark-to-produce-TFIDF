@@ -193,6 +193,7 @@ citation
 cite
 com
 commons
+cs1
 doi
 edit
 external
@@ -202,6 +203,8 @@ https
 isbn
 issn
 journal
+jstor
+lccn
 links
 machine
 main
@@ -221,6 +224,7 @@ s2cid
 see
 vol
 wayback
+wikidata
 wikimedia
 wikipedia
 www
