@@ -1,5 +1,7 @@
 """Wikipedia HTML parser module for extracting clean article body text."""
 
+from __future__ import annotations
+
 import re
 from typing import Iterable
 

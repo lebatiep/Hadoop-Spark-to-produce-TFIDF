@@ -184,14 +184,10 @@ class TestCrawlToHDFSPipeline(unittest.TestCase):
             )
             shards = write_clean_jsonl_shards(clean_docs, tmp_dir, num_shards=1)
 
-            with (
-                patch("pipeline.crawl_to_hdfs.is_tcp_reachable", return_value=False),
-                patch(
-                    "pipeline.crawl_to_hdfs.shutil.which",
-                    side_effect=lambda cmd: "/usr/bin/docker" if cmd == "docker" else None,
-                ),
-                patch("pipeline.crawl_to_hdfs.subprocess.run") as mock_run,
-            ):
+            with patch("pipeline.crawl_to_hdfs.is_tcp_reachable", return_value=False), patch(
+                "pipeline.crawl_to_hdfs.shutil.which",
+                side_effect=lambda cmd: "/usr/bin/docker" if cmd == "docker" else None,
+            ), patch("pipeline.crawl_to_hdfs.subprocess.run") as mock_run:
                 transport = upload_local_shards_to_hdfs(shards, "/data/wiki_clean")
 
             self.assertEqual(transport, "docker_namenode_cli")
