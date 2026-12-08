@@ -13,6 +13,7 @@ DEFAULT_JUNK_SELECTORS: tuple[str, ...] = (
     ".authority-control", ".toc", "#toc", ".hatnote", ".metadata", ".ambox",
     ".mbox-small", ".shortdescription", ".noprint", ".printfooter",
     ".catlinks", ".mwe-math-element", "figure", "figcaption", ".thumb",
+    ".citation", ".cs1-hidden-error", ".cs1-maint", ".cs1-code",
 )
 
 
