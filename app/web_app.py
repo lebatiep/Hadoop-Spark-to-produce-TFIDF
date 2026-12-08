@@ -4,6 +4,7 @@ from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from string import Template
+from subprocess import CalledProcessError
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from app.search_cli import load_index, rank_pages, rank_terms
@@ -63,12 +64,14 @@ def render(template, index, term, limit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--source", type=Path, default=SAMPLE, help="Local JSONL or Spark output directory")
+    parser.add_argument("--source", default=str(SAMPLE), help="Local JSONL, Spark output directory or HDFS output URI")
     args = parser.parse_args()
     try:
-        index = load_index(str(args.source))
+        index = load_index(args.source)
         template = Template((HERE / "web_app.html").read_text(encoding="utf-8"))
         style = (HERE / "web_app.css").read_bytes()
+    except CalledProcessError as error:
+        parser.exit(1, f"HDFS read failed: {error.stderr.strip()}\n")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         parser.exit(1, f"Could not open demo inputs: {error}\n")
 

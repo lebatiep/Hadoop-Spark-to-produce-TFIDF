@@ -3,6 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from app.search_cli import load_index, rank_pages
 
@@ -21,6 +22,13 @@ class SearchCLITest(unittest.TestCase):
         self.assertIn("0.040547  Apache_Spark  https://en.wikipedia.org/wiki/Apache_Spark", pages)
         limited = subprocess.check_output(command + ["--limit", "1", "search", "spark"], text=True)
         self.assertNotIn("MapReduce", limited)
+
+    @patch("app.search_cli.subprocess.run")
+    def test_hdfs_uses_spark_parts(self, run):
+        source = "hdfs://namenode:9000/output/merged_tfidf"
+        run.return_value.stdout = SAMPLE.read_text(encoding="utf-8")
+        self.assertEqual(load_index(source), load_index(str(SAMPLE)))
+        self.assertEqual(run.call_args.args[0][-1], source + "/part-*")
 
     def test_legacy_document_object_keeps_its_link(self):
         with TemporaryDirectory() as directory:

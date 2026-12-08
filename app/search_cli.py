@@ -1,14 +1,23 @@
-"""Search local Merged TF-IDF JSONL output."""
+"""Search local or HDFS Merged TF-IDF JSONL output."""
 import argparse
 import json
+import subprocess
 from pathlib import Path
 from urllib.parse import quote
 
 
 def load_index(source):
-    path = Path(source)
-    files = sorted(path.glob("part-*")) if path.is_dir() else [path]
-    lines = (line for file in files for line in file.read_text(encoding="utf-8").splitlines())
+    if source.startswith("hdfs://"):
+        path = source.rstrip("/") + "/part-*"
+        result = subprocess.run(
+            ["docker", "exec", "namenode", "hdfs", "dfs", "-cat", path],
+            capture_output=True, text=True, encoding="utf-8", check=True,
+        )
+        lines = result.stdout.splitlines()
+    else:
+        path = Path(source)
+        files = sorted(path.glob("part-*")) if path.is_dir() else [path]
+        lines = (line for file in files for line in file.read_text(encoding="utf-8").splitlines())
 
     index = {}
     for line in lines:
@@ -59,9 +68,9 @@ def search(index, term, limit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("source", help="Local JSONL file or Spark output directory")
+    parser.add_argument("source", help="JSONL file, Spark output directory or HDFS output URI")
     parser.add_argument("--limit", type=int, default=10)
-    parser.add_argument("action", choices=["top", "search"])
+    parser.add_argument("action", choices=["top", "search", "interactive"])
     parser.add_argument("term", nargs="?")
     args = parser.parse_args()
     if args.limit < 1:
@@ -75,8 +84,16 @@ def main():
             print(f"{'TERM':<28} {'DF':>6} {'MAX TF-IDF':>12} {'MEAN TF-IDF':>12}")
             for term, row in rank_terms(index, args.limit):
                 print(f"{term:<28} {row['df']:>6} {row['max_tfidf']:>12.6f} {row['mean_tfidf']:>12.6f}")
-        else:
+        elif args.action == "search":
             search(index, args.term, args.limit)
+        else:
+            print(f"Loaded {len(index)} terms. Submit a blank line to exit.")
+            while term := input("Keyword> ").strip():
+                search(index, term, args.limit)
+    except (EOFError, KeyboardInterrupt):
+        print()
+    except subprocess.CalledProcessError as error:
+        parser.exit(1, f"HDFS read failed: {error.stderr.strip()}\n")
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as error:
         parser.exit(1, f"Could not read TF-IDF results: {error}\n")
 
