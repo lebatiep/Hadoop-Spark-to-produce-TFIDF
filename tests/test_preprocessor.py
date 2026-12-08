@@ -38,6 +38,8 @@ def test_parser_extracts_article_and_removes_wikipedia_noise() -> None:
               <sup class="reference">[1]</sup>.
             </p>
             <div class="reflist">1. Reference noise ISBN 978</div>
+            <cite class="citation web cs1">LCCN JSTOR boilerplate</cite>
+            <span class="cs1-hidden-error">CS1 maint: hidden warning</span>
           </div>
         </div>
       </body>
@@ -55,6 +57,8 @@ def test_parser_extracts_article_and_removes_wikipedia_noise() -> None:
     assert "Reference noise" not in clean
     assert "alert(" not in clean
     assert "color: red" not in clean
+    assert "LCCN JSTOR" not in clean
+    assert "CS1 maint" not in clean
 
 def test_parser_handles_weird_and_missing_html_without_crashing() -> None:
     """Ensure malformed, non-Wikipedia, blank, or None HTML inputs fail gracefully."""
@@ -77,7 +81,7 @@ def test_tokenizer_normalizes_and_filters_tokens() -> None:
     """Verify lowercase normalization, [a-z0-9] regex, pure-number drop, and stopwords."""
     text = (
         "Apache Spark 3.5 (2024) runs on HTTP2 & IPv6! "
-        "Don't keep ISBN 978, DOI, or retrieved citations."
+        "Don't keep ISBN 978, DOI, LCCN, JSTOR, CS1, Wikidata, or retrieved citations."
     )
     tokens = tokenize_text(text)
 
@@ -89,7 +93,7 @@ def test_tokenizer_normalizes_and_filters_tokens() -> None:
 
     for noisy in (
         "2024", "978", "3", "5", "don", "on",
-        "isbn", "doi", "retrieved"
+        "isbn", "doi", "lccn", "jstor", "cs1", "wikidata", "retrieved"
     ):
         assert noisy not in tokens
 
