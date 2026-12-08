@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tra cứu các bài Wikipedia và xếp hạng từ khóa theo TF-IDF.">
+  <title>Wiki TF-IDF Explorer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="/">Wiki <span>TF-IDF Explorer</span></a>
+      <span class="dataset">$total từ khóa trong chỉ mục</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="lookup" aria-labelledby="page-title">
+      <h1 id="page-title">Tra cứu Wikipedia</h1>
+      <p>Tìm bài viết và khám phá từ khóa đặc trưng theo điểm TF-IDF.</p>
+      <form method="get" action="/" class="search-form">
+        <label for="q">Từ khóa</label>
+        <div class="search-controls">
+          <input type="search" name="q" id="q" value="$term" maxlength="200" placeholder="Nhập từ khóa…" autocomplete="off">
+          <div class="limit">
+            <label for="k">Top K</label>
+            <select id="k" name="k">$options</select>
+          </div>
+          <button type="submit">Tra cứu</button>
+        </div>
+      </form>
+      <p class="example">Thử với <a href="$suggestion_href">$suggestion</a></p>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" aria-labelledby="ranking-title">
+        <div class="panel-head">
+          <h2 id="ranking-title">Từ khóa nổi bật</h2>
+          <p>$visible / $total từ khóa, xếp theo TF-IDF cao nhất</p>
+        </div>
+        <div class="table-scroll">
+          <table aria-labelledby="ranking-title">
+            <thead><tr><th scope="col">Hạng</th><th scope="col">Từ khóa</th><th scope="col"><abbr title="Số trang chứa từ khóa">DF</abbr></th><th scope="col">Cao nhất</th><th scope="col">Trung bình</th></tr></thead>
+            <tbody>$rows</tbody>
+          </table>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="results-title">
+        <div class="panel-head">
+          <h2 id="results-title">Trang Wikipedia</h2>
+          <p>Kết quả theo điểm TF-IDF giảm dần</p>
+        </div>
+        <div class="results">$results</div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

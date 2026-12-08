@@ -1,0 +1,2 @@
+{"term":"hadoop","df":1,"idf":1.0986122886681098,"max_tfidf":0.054931,"mean_tfidf":0.054931,"top_docs":[["Apache_Hadoop",0.054931]]}
+{"term":"spark","df":2,"idf":0.4054651081081644,"max_tfidf":0.040547,"mean_tfidf":0.03041,"top_docs":[["Apache_Spark",0.040547],["MapReduce",0.020273]]}
