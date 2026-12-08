@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620">
+  <rect x="0" y="0" width="1120" height="620" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="588" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="52" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#1b365d">
+    DISTRIBUTED FAULT-TOLERANCE: SPARK LINEAGE &amp; HDFS REPLICA FAILOVER
+  </text>
+  <text x="560" y="75" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" fill="#4b5563">
+    benchmarks/fault_spark.sh &amp; fault_hdfs.sh  •  Zero Data Loss  •  Max Numerical Drift = 0.0 (&lt; 1e-12)
+  </text>
+
+  <!-- ================= TOP LANE: COMPUTE FAULT (SPARK WORKER CRASH) ================= -->
+  <rect x="38" y="96" width="1044" height="226" rx="10" fill="#fff8f6" stroke="#c0392b" stroke-width="1.7"/>
+  <text x="58" y="124" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#8b0000">
+    1. Compute Node Failure (Task T29): Live Kill of spark-worker-2 During Active TF-IDF Shuffle Stage
+  </text>
+
+  <rect x="58" y="152" width="212" height="136" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.5"/>
+  <text x="164" y="182" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">1. Active Execution</text>
+  <text x="164" y="206" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">3 Workers Processing</text>
+  <text x="164" y="226" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">6 Cached Partitions</text>
+  <text x="164" y="252" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#1b365d">Part 0..5 in RAM</text>
+
+  <line x1="270.0" y1="220.0" x2="303.0" y2="220.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="310.0,220.0 300.0,224.6 300.0,215.4" fill="#1f2937"/>
+
+  <rect x="312" y="152" width="222" height="136" rx="12" fill="#f4cccc" stroke="#8b0000" stroke-width="1.8"/>
+  <text x="423" y="182" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#8b0000">2. Fault Injected (X)</text>
+  <text x="423" y="206" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">docker stop</text>
+  <text x="423" y="225" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">spark-worker-2</text>
+  <text x="423" y="252" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" fill="#8b0000">Executor &amp; Part 2,3 Lost!</text>
+
+  <line x1="534.0" y1="220.0" x2="567.0" y2="220.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="574.0,220.0 564.0,224.6 564.0,215.4" fill="#1f2937"/>
+
+  <rect x="576" y="152" width="232" height="136" rx="12" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="692" y="182" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">3. RDD Lineage Replay</text>
+  <text x="692" y="206" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Spark Master Detects Loss</text>
+  <text x="692" y="226" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Reschedules Part 2,3 on</text>
+  <text x="692" y="252" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#783f04">spark-worker-1 &amp; 3</text>
+
+  <line x1="808.0" y1="220.0" x2="841.0" y2="220.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="848.0,220.0 838.0,224.6 838.0,215.4" fill="#1f2937"/>
+
+  <rect x="850" y="152" width="210" height="136" rx="12" fill="#b6d7a8" stroke="#1e5622" stroke-width="1.7"/>
+  <text x="955" y="182" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#1e5622">4. Job Succeeds</text>
+  <text x="955" y="206" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#111111">Task Attempt #2 OK</text>
+  <text x="955" y="228" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#111111">47,808 Terms Intact</text>
+  <text x="955" y="254" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" font-weight="bold" fill="#1e5622">Max Diff = 0.0</text>
+
+  <!-- ================= BOTTOM LANE: STORAGE FAULT (HDFS DATANODE CRASH) ================= -->
+  <rect x="38" y="346" width="1044" height="232" rx="10" fill="#f3faf1" stroke="#2e7d32" stroke-width="1.8"/>
+  <text x="58" y="374" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#1e5622">
+    2. Storage Node Failure (Task T30): Live Kill of HDFS datanode2 With 2-Way Block Replication (dfs.replication = 2)
+  </text>
+
+  <rect x="58" y="404" width="212" height="140" rx="12" fill="#d9ead3" stroke="#222222" stroke-width="1.5"/>
+  <text x="164" y="434" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">1. Replicated Blocks</text>
+  <text x="164" y="458" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">/data/clean &amp; /output</text>
+  <text x="164" y="479" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Mirrored on Both</text>
+  <text x="164" y="505" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#1e5622">datanode1 + datanode2</text>
+
+  <line x1="270.0" y1="474.0" x2="303.0" y2="474.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="310.0,474.0 300.0,478.6 300.0,469.4" fill="#1f2937"/>
+
+  <rect x="312" y="404" width="222" height="140" rx="12" fill="#f4cccc" stroke="#8b0000" stroke-width="1.8"/>
+  <text x="423" y="434" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#8b0000">2. Storage Crash (X)</text>
+  <text x="423" y="458" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">docker stop datanode2</text>
+  <text x="423" y="482" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" fill="#8b0000">50% Storage Nodes Offline</text>
+  <text x="423" y="505" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1f2937">Replica #2 Unreachable</text>
+
+  <line x1="534.0" y1="474.0" x2="567.0" y2="474.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="574.0,474.0 564.0,478.6 564.0,469.4" fill="#1f2937"/>
+
+  <rect x="576" y="404" width="232" height="140" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.5"/>
+  <text x="692" y="434" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">3. Automatic Failover</text>
+  <text x="692" y="458" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">NameNode (:9000) Routes</text>
+  <text x="692" y="479" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">All Block Reads/Writes to</text>
+  <text x="692" y="505" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" font-weight="bold" fill="#1b365d">Surviving datanode1</text>
+
+  <line x1="808.0" y1="474.0" x2="841.0" y2="474.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="848.0,474.0 838.0,478.6 838.0,469.4" fill="#1f2937"/>
+
+  <rect x="850" y="404" width="210" height="140" rx="12" fill="#9fc896" stroke="#1e5622" stroke-width="1.7"/>
+  <text x="955" y="434" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">4. Zero Downtime</text>
+  <text x="955" y="458" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#111111">Spark &amp; Search UI</text>
+  <text x="955" y="479" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#111111">(:8765) Serve Live</text>
+  <text x="955" y="505" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" font-weight="bold" fill="#1e5622">100% Data Available</text>
+</svg>

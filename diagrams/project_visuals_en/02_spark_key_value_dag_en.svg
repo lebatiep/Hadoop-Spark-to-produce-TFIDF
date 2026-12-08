@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720">
+  <rect x="0" y="0" width="1120" height="720" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="688" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="50" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#1b365d">
+    (KEY, VALUE) DATAFLOW ARCHITECTURE INSIDE CORE SPARK TF-IDF (STAGE 3A &amp; 3B)
+  </text>
+
+  <!-- Legend Box -->
+  <rect x="135" y="66" width="850" height="38" fill="#f9fbfd" stroke="#222222" stroke-width="1.4"/>
+  <text x="560" y="90" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13.5" font-weight="bold" fill="#111111">
+    t = term ("mpi", "spark")  |  d = doc_id ("Apache_Spark")  |  L = total_terms(d)  |  N = 200 (Broadcast)
+  </text>
+
+  <!-- Row 1: 3 HDFS Splits -->
+  <rect x="90"  y="124" width="240" height="46" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="210" y="152" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">HDFS Split 0 (/data/clean)</text>
+
+  <rect x="440" y="124" width="240" height="46" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="560" y="152" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">HDFS Split 1 (/data/clean)</text>
+
+  <rect x="790" y="124" width="240" height="46" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="910" y="152" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">HDFS Split 2..5 (/data/clean)</text>
+
+  <!-- Arrows HDFS Split -> Map -->
+  <line x1="210.0" y1="170.0" x2="210.0" y2="241.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="210.0,248.0 205.4,238.0 214.6,238.0" fill="#1f2937"/>
+  <text x="198" y="203" text-anchor="end" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="600" fill="#111111">JSONL (d, tokens)</text>
+  <text x="198" y="223" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#4b5563">("DocA", ["spark",..])</text>
+
+  <line x1="560.0" y1="170.0" x2="560.0" y2="241.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="560.0,248.0 555.4,238.0 564.6,238.0" fill="#1f2937"/>
+  <text x="548" y="203" text-anchor="end" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="600" fill="#111111">JSONL (d, tokens)</text>
+  <text x="548" y="223" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#4b5563">("DocB", ["mpi",..])</text>
+
+  <line x1="910.0" y1="170.0" x2="910.0" y2="241.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="910.0,248.0 905.4,238.0 914.6,238.0" fill="#1f2937"/>
+  <text x="898" y="203" text-anchor="end" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="600" fill="#111111">JSONL (d, tokens)</text>
+  <text x="898" y="223" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#4b5563">("DocC", ["docker",..])</text>
+
+  <!-- Row 2: Map + Map-side Combiner (tf_stage.py) -->
+  <rect x="85"  y="250" width="250" height="58" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="210" y="275" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#111111">Map + Local Combiner</text>
+  <text x="210" y="296" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">tf_stage.py (reduceByKey)</text>
+
+  <rect x="435" y="250" width="250" height="58" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="560" y="275" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#111111">Map + Local Combiner</text>
+  <text x="560" y="296" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">tf_stage.py (reduceByKey)</text>
+
+  <rect x="785" y="250" width="250" height="58" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="910" y="275" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#111111">Map + Local Combiner</text>
+  <text x="910" y="296" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">tf_stage.py (reduceByKey)</text>
+
+  <!-- Fan-out (Key, Value) pairs emitted after Combiner & to_term_keyed_tf -->
+  <line x1="185.0" y1="308.0" x2="143.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="138.0,354.0 141.9,343.7 148.4,350.3" fill="#1f2937"/>
+  <line x1="235.0" y1="308.0" x2="277.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="282.0,354.0 271.6,350.3 278.1,343.7" fill="#1f2937"/>
+  <text x="135" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, (dA, tf))</text>
+  <text x="285" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, (dA, tf))</text>
+
+  <line x1="535.0" y1="308.0" x2="493.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="488.0,354.0 491.9,343.7 498.4,350.3" fill="#1f2937"/>
+  <line x1="585.0" y1="308.0" x2="627.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="632.0,354.0 621.6,350.3 628.1,343.7" fill="#1f2937"/>
+  <text x="485" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, (dB, tf))</text>
+  <text x="635" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, (dB, tf))</text>
+
+  <line x1="885.0" y1="308.0" x2="843.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="838.0,354.0 841.9,343.7 848.4,350.3" fill="#1f2937"/>
+  <line x1="935.0" y1="308.0" x2="977.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="982.0,354.0 971.6,350.3 978.1,343.7" fill="#1f2937"/>
+  <text x="835" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, (dC, tf))</text>
+  <text x="985" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, (dC, tf))</text>
+
+  <!-- Arrows converging into Shuffle & PartitionBy Bar -->
+  <line x1="138.0" y1="384.0" x2="243.6" y2="429.2" stroke="#1f2937" stroke-width="1.9"/><polygon points="250.0,432.0 239.0,432.3 242.6,423.8" fill="#1f2937"/>
+  <line x1="285.0" y1="384.0" x2="359.0" y2="428.4" stroke="#1f2937" stroke-width="1.9"/><polygon points="365.0,432.0 354.1,430.8 358.8,422.9" fill="#1f2937"/>
+  <line x1="485.0" y1="384.0" x2="511.3" y2="426.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="515.0,432.0 505.8,426.0 513.6,421.1" fill="#1f2937"/>
+  <line x1="635.0" y1="384.0" x2="608.7" y2="426.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="605.0,432.0 606.4,421.1 614.2,426.0" fill="#1f2937"/>
+  <line x1="835.0" y1="384.0" x2="761.0" y2="428.4" stroke="#1f2937" stroke-width="1.9"/><polygon points="755.0,432.0 761.2,422.9 765.9,430.8" fill="#1f2937"/>
+  <line x1="985.0" y1="384.0" x2="876.5" y2="429.3" stroke="#1f2937" stroke-width="1.9"/><polygon points="870.0,432.0 877.5,423.9 881.0,432.4" fill="#1f2937"/>
+
+  <!-- Row 3: Wide Shuffle and Sort / PartitionBy + Cache Bar -->
+  <rect x="85" y="434" width="950" height="56" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.8"/>
+  <text x="560" y="458" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
+    Shuffle &amp; PartitionBy(term, P=6) + .cache() in Executor RAM  •  Receives sc.broadcast(N = 200)
+  </text>
+  <text x="560" y="479" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.2" fill="#1f2937">
+    61.04% Fewer Network Packets (705,421 tokens -&gt; 274,854 pairs) • Co-locates all postings of term t on same Worker
+  </text>
+
+  <!-- Arrows from Shuffle Bar to Reduce / Co-partitioned Join Boxes -->
+  <line x1="330.0" y1="490.0" x2="330.0" y2="533.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="330.0,540.0 325.4,530.0 334.6,530.0" fill="#1f2937"/>
+  <line x1="800.0" y1="490.0" x2="800.0" y2="533.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="800.0,540.0 795.4,530.0 804.6,530.0" fill="#1f2937"/>
+
+  <!-- Row 4: Reduce / Co-partitioned Join Boxes -->
+  <rect x="115" y="542" width="426" height="62" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="328" y="568" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
+    Reduce 1: IDF &amp; Co-partitioned Join (Stage 3A)
+  </text>
+  <text x="328" y="591" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">
+    IDF(t) = ln(N / DF(t))  •  Zero-Reshuffle Join(TF, IDF)
+  </text>
+
+  <rect x="588" y="542" width="426" height="62" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
+  <text x="801" y="568" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
+    Reduce 2: Bounded AggregateByKey (Stage 3B)
+  </text>
+  <text x="801" y="591" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">
+    merge_tfidf.py  •  Aggregates max, mean, sum &amp; Top-10 Docs
+  </text>
+
+  <!-- Horizontal link Stage 3A -> Stage 3B -->
+  <line x1="541.0" y1="573.0" x2="579.0" y2="573.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="586.0,573.0 576.0,577.6 576.0,568.4" fill="#1f2937"/>
+
+  <!-- Final Output Arrows & Labels -->
+  <line x1="328.0" y1="604.0" x2="328.0" y2="665.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="328.0,672.0 323.4,662.0 332.6,662.0" fill="#1f2937"/>
+  <text x="314" y="638" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(term, doc_id, tf, idf, tfidf)</text>
+  <text x="314" y="658" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1b365d">/output/per_doc_tfidf (274,854 rows)</text>
+
+  <line x1="801.0" y1="604.0" x2="801.0" y2="665.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="801.0,672.0 796.4,662.0 805.6,662.0" fill="#1f2937"/>
+  <text x="787" y="638" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(term, df, max_tfidf, top_docs)</text>
+  <text x="787" y="658" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="12" fill="#8b0000">/output/merged_tfidf (47,808 unique terms)</text>
+</svg>
