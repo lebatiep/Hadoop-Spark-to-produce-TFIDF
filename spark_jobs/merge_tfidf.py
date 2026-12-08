@@ -31,7 +31,11 @@ import sys
 import time
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING, Iterable, NamedTuple
+from typing import TYPE_CHECKING, Iterable, NamedTuple, Tuple
+
+_REPO_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 from spark_jobs.tf_stage import (
     create_spark_session,
@@ -61,8 +65,8 @@ DEFAULT_LOCAL_MOCK_PATH = Path(__file__).resolve().parents[1] / DEFAULT_LOCAL_MO
 # Tuple layouts:
 #   DocScore = (doc_id, tfidf)              -- stored in top_docs
 #   Posting  = (doc_id, tfidf, source_idf)  -- read from Stage 3A
-DocScore = tuple[str, float]
-Posting = tuple[str, float, float]
+DocScore = Tuple[str, float]
+Posting = Tuple[str, float, float]
 
 
 class TermAccumulator(NamedTuple):
@@ -77,7 +81,7 @@ class TermAccumulator(NamedTuple):
     df: int
     sum_tfidf: float
     max_tfidf: float
-    top_docs: tuple[DocScore, ...]
+    top_docs: Tuple[DocScore, ...]
     min_source_idf: float = math.inf
     max_source_idf: float = -math.inf
 
@@ -91,7 +95,7 @@ class MergedRecord(NamedTuple):
     max_tfidf: float
     mean_tfidf: float
     sum_tfidf: float
-    top_docs: tuple[DocScore, ...]
+    top_docs: Tuple[DocScore, ...]
 
 
 ZERO_ACCUMULATOR = TermAccumulator(
@@ -169,7 +173,7 @@ def parse_tfidf_line(raw_line: str) -> list[tuple[str, Posting]]:
 
 
 def update_top_docs(
-    top_docs: tuple[DocScore, ...],
+    top_docs: Tuple[DocScore, ...],
     doc_id: str,
     tfidf: float,
     top_k: int = DEFAULT_TOP_K,

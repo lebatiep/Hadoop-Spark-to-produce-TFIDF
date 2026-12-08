@@ -10,7 +10,7 @@ services:
       fi && hdfs namenode"
     ports:
       - "9870:9870"
-      - "9000:9000"
+      - "${HDFS_HOST_RPC_PORT:-19000}:9000"
     volumes:
       - ./core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml
       - ./hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml
@@ -57,8 +57,9 @@ services:
     container_name: spark-master
     hostname: spark-master
     command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    environment:
+      - PYTHONPATH=/workspace
     ports:
-      - "8080:8080"
       - "7077:7077"
       - "4040:4040"
     volumes:
@@ -78,6 +79,7 @@ services:
     environment:
       - SPARK_WORKER_CORES=1
       - SPARK_WORKER_MEMORY=1g
+      - PYTHONPATH=/workspace
     depends_on:
       - spark-master
     volumes:
@@ -97,6 +99,7 @@ services:
     environment:
       - SPARK_WORKER_CORES=1
       - SPARK_WORKER_MEMORY=1g
+      - PYTHONPATH=/workspace
     depends_on:
       - spark-master
     volumes:
@@ -116,6 +119,7 @@ services:
     environment:
       - SPARK_WORKER_CORES=1
       - SPARK_WORKER_MEMORY=1g
+      - PYTHONPATH=/workspace
     depends_on:
       - spark-master
     volumes:
