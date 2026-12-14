@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="660" viewBox="0 0 1120 660">
+  <rect x="0" y="0" width="1120" height="660" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="628" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="50" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="bold" fill="#1b365d">
+    LUỒNG DỮ LIỆU CHẶNG 3B &amp; 4: GỘP MERGED TF-IDF &amp; TRA CỨU TRỰC TIẾP TRÊN WEB UI (:8765)
+  </text>
+  <text x="560" y="73" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.3" fill="#4b5563">
+    spark_jobs/merge_tfidf.py + app/web_app.py  •  Nén 274,854 dòng thành 47,808 từ khóa tinh gọn đẩy lên màn hình Laptop!
+  </text>
+
+  <!-- ================= LEFT: 2 WORKERS MERGING IN PARALLEL ================= -->
+  <!-- Worker 1 Box -->
+  <rect x="44" y="102" width="356" height="226" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.7"/>
+  <text x="222" y="128" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#111111">
+    WORKER-TRANG (100.108.154.119)
+  </text>
+  <rect x="64" y="144" width="316" height="72" rx="8" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="222" y="168" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="bold" fill="#111111">1A. Bounded aggregateByKey (Nhóm 1)</text>
+  <text x="222" y="187" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.1" fill="#1f2937">Merged_TFIDF = TF_gộp × ln(N / DF)</text>
+  <text x="222" y="204" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.1" font-weight="bold" fill="#8b0000">Giữ Top-10 bài Wiki đóng góp (Không tràn RAM)</text>
+
+  <line x1="222" y1="216" x2="222" y2="241" stroke="#1f2937" stroke-width="1.9"/><polygon points="222,248 217.4,238 226.6,238" fill="#1f2937"/>
+
+  <rect x="64" y="250" width="316" height="60" rx="8" fill="#b6d7a8" stroke="#1e5622" stroke-width="1.6"/>
+  <text x="222" y="274" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="bold" fill="#111111">2A. Ghi HDFS DataNode 1</text>
+  <text x="222" y="294" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1e5622">/output/merged_tfidf/part-00000..1</text>
+
+  <!-- Worker 2 Box -->
+  <rect x="44" y="366" width="356" height="226" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.7"/>
+  <text x="222" y="392" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15.5" font-weight="bold" fill="#111111">
+    WORKER-HAI (100.101.213.97)
+  </text>
+  <rect x="64" y="408" width="316" height="72" rx="8" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="222" y="432" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="bold" fill="#111111">1B. Bounded aggregateByKey (Nhóm 2)</text>
+  <text x="222" y="451" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.1" fill="#1f2937">Merged_TFIDF = TF_gộp × ln(N / DF)</text>
+  <text x="222" y="468" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.1" font-weight="bold" fill="#8b0000">Giữ Top-10 bài Wiki đóng góp (Không tràn RAM)</text>
+
+  <line x1="222" y1="480" x2="222" y2="505" stroke="#1f2937" stroke-width="1.9"/><polygon points="222,512 217.4,502 226.6,502" fill="#1f2937"/>
+
+  <rect x="64" y="514" width="316" height="60" rx="8" fill="#b6d7a8" stroke="#1e5622" stroke-width="1.6"/>
+  <text x="222" y="538" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="bold" fill="#111111">2B. Ghi HDFS DataNode 2</text>
+  <text x="222" y="558" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1e5622">/output/merged_tfidf/part-00002..3</text>
+
+  <!-- Mirror Arrow between Worker 1 & Worker 2 -->
+  <line x1="222" y1="328" x2="222" y2="358" stroke="#1e5622" stroke-width="2.2"/>
+  <polygon points="222,364 217.4,354 226.6,354" fill="#1e5622"/>
+  <polygon points="222,328 217.4,338 226.6,338" fill="#1e5622"/>
+  <rect x="132" y="336" width="180" height="22" rx="6" fill="#f3faf1" stroke="#1e5622" stroke-width="1.2"/>
+  <text x="222" y="351" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.8" font-weight="bold" fill="#1e5622">Đồng bộ Gương Rep=2</text>
+
+  <!-- ================= CENTER: MIRRORED HDFS CYLINDER ================= -->
+  <g transform="translate(462, 224)">
+    <path d="M 0,24 L 0,210 A 78,22 0 0,0 156,210 L 156,24 Z" fill="#9fc896" stroke="#222222" stroke-width="1.8"/>
+    <ellipse cx="78" cy="24" rx="78" ry="22" fill="#cde5c7" stroke="#222222" stroke-width="1.8"/>
+    <text x="78" y="76" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#ffffff">Kho Kết Quả</text>
+    <text x="78" y="98" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" fill="#ffffff">HDFS Gương</text>
+    <text x="78" y="126" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">/output/</text>
+    <text x="78" y="143" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">merged_tfidf</text>
+    <text x="78" y="170" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#8b0000">47,808 từ khóa</text>
+    <text x="78" y="190" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1f2937">(Chỉ ~12 MB JSONL)</text>
+  </g>
+
+  <line x1="380" y1="280" x2="454" y2="318" stroke="#1f2937" stroke-width="2"/><polygon points="460,321 449,320.6 453.2,312.4" fill="#1f2937"/>
+  <line x1="380" y1="544" x2="456" y2="394" stroke="#1f2937" stroke-width="2"/><polygon points="460,387 459.4,398 451.2,393.8" fill="#1f2937"/>
+
+  <!-- ================= RIGHT: LAPTOP MASTER LIVE WEB SEARCH UI ================= -->
+  <rect x="684" y="102" width="390" height="490" rx="12" fill="#f8fafc" stroke="#1b365d" stroke-width="2"/>
+  <text x="879" y="130" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#1b365d">
+    WINDOWS MASTER (Màn Hình Demo — :8765)
+  </text>
+
+  <!-- Step 3: NameNode Lookup -->
+  <rect x="708" y="150" width="342" height="68" rx="8" fill="#a8d08d" stroke="#222222" stroke-width="1.5"/>
+  <text x="879" y="174" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">3. Hỏi NameNode (:9000) Vị Trí Block</text>
+  <text x="879" y="194" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">Nếu DataNode 2 tắt -&gt; Tự trỏ sang DataNode 1!</text>
+
+  <line x1="879" y1="218" x2="879" y2="245" stroke="#1f2937" stroke-width="1.9"/><polygon points="879,252 874.4,242 883.6,242" fill="#1f2937"/>
+
+  <!-- Step 4: Native HDFS Read into Python Index -->
+  <rect x="708" y="254" width="342" height="84" rx="8" fill="#cfe2f3" stroke="#222222" stroke-width="1.5"/>
+  <text x="879" y="278" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">4. Kéo Luồng JSONL Gọn Nhẹ Qua Tailscale</text>
+  <text x="879" y="299" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1b365d">/opt/hadoop/bin/hdfs dfs -cat part-*</text>
+  <text x="879" y="319" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#111111">Nạp Hash Index 47,808 từ vào RAM Web App</text>
+
+  <!-- Stream Arrow from HDFS Cylinder to Step 4 -->
+  <line x1="618" y1="336" x2="700" y2="302" stroke="#1e5622" stroke-width="2.4"/>
+  <polygon points="706,299.5 698.6,307.6 695.1,299.1" fill="#1e5622"/>
+  <text x="660" y="295" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.8" font-weight="bold" fill="#1e5622">~12 MB</text>
+
+  <line x1="879" y1="338" x2="879" y2="365" stroke="#1f2937" stroke-width="1.9"/><polygon points="879,372 874.4,362 883.6,362" fill="#1f2937"/>
+
+  <!-- Step 5: Browser UI Display -->
+  <rect x="708" y="374" width="342" height="194" rx="10" fill="#ffffff" stroke="#8b0000" stroke-width="1.8"/>
+  <text x="879" y="400" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#8b0000">
+    5. Trình Duyệt Web UI (http://127.0.0.1:8765)
+  </text>
+  <line x1="726" y1="412" x2="1032" y2="412" stroke="#e5e7eb" stroke-width="1.2"/>
+  <text x="728" y="436" font-family="Consolas, Courier New, monospace" font-size="11.6" font-weight="bold" fill="#111111">Bảng Top-K Merged TF-IDF (TF_gộp × IDF):</text>
+  <text x="738" y="456" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1e5622">Cột: Từ khóa | DF | Merged TF-IDF | Merged TF</text>
+  <text x="738" y="475" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1e5622">VD: #1 ai (0.013357) • #2 crispr (0.010024)</text>
+  <text x="728" y="505" font-family="Consolas, Courier New, monospace" font-size="11.6" font-weight="bold" fill="#1b365d">Tìm từ khóa "spark" (&lt; 1 ms):</text>
+  <text x="738" y="526" font-family="Consolas, Courier New, monospace" font-size="11.1" fill="#111111">1. Apache_Spark  -&gt; Link bài Wiki đóng góp #1</text>
+  <text x="738" y="546" font-family="Consolas, Courier New, monospace" font-size="11.1" fill="#111111">2. MapReduce     -&gt; Link bài Wiki đóng góp #2</text>
+
+  <text x="560" y="624" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1b365d">
+    Điểm Mấu Chốt: Laptop chỉ kéo đúng bộ chỉ mục cuối cùng đã nén gọn (~12 MB) về phục vụ tìm kiếm tức thì cho Giảng viên!
+  </text>
+</svg>

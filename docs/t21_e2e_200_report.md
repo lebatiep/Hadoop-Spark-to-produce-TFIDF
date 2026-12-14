@@ -1,75 +1,68 @@
-# Task T21 — End-to-End 200-Page Wikipedia Pipeline Execution Report
+# Task T21 — End-to-End 200-Page Multi-Host Ubuntu Pipeline Execution Report
 
 > **Owner:** Lê Bá Tiệp (`feat/spark` — Spark Core TF-IDF & Tech Lead)  
-> **Deliverables:** `scripts/run_pipeline.sh`, `data/urls/urls_200.txt`, Worker-core partition auto-tuning in `spark_jobs/tfidf_pipeline.py`, and verified 200-page corpus results.
+> **Cluster Topology:** `1 Master Node (Windows/WSL2 100.105.247.90)` + `2 Ubuntu Worker Nodes (worker-trang 100.108.154.119 & worker-hai 100.101.213.97)` via Tailscale Mesh VPN  
+> **Deliverables:** `scripts/run_pipeline.sh`, `infra/ubuntu/*`, `data/urls/urls_200.txt`, and verified 200-URL Pooled/Merged TF-IDF execution results.
 
 ---
 
-## 1. One-Command End-to-End Execution
-
-Run from the repository root on Linux / macOS / WSL2 (Docker HDFS + Spark Cluster or Local fallback):
+## 1. One-Command Multi-Host Execution
 
 ```bash
-# Auto-detects Docker HDFS+Spark cluster (or falls back to local partitioned engine)
-./scripts/run_pipeline.sh --urls data/urls/urls_200.txt --top 20
+# Run end-to-end across 1 Master + 2 Ubuntu Workers (Crawl -> NLP -> HDFS Rep=2 -> Spark Stage 3A & 3B)
+./scripts/run_pipeline.sh --mode ubuntu --urls data/urls/urls_200.txt --top 20
 
-# Explicit Docker HDFS + Spark Cluster mode with :4040 Spark DAG UI inspection window
-./scripts/run_pipeline.sh --mode cluster --urls data/urls/urls_200.txt --keep-ui-sec 60
+# Launch live Web Search UI reading directly from multi-host HDFS (:8765)
+python3 -m app.web_app --source hdfs://master-node:9000/output/merged_tfidf --port 8765
 ```
 
-### Spark Worker-Core Partition Tuning & `:4040` DAG Telemetry
-- Implemented `recommend_num_partitions(default_parallelism, requested_partitions, cores_multiplier=2)` in `spark_jobs/tfidf_pipeline.py`.
-- Across our Docker cluster (`3 Spark Workers x 1 CPU Core = 3 cores`), the pipeline automatically configures **`6` RDD hash partitions** (`2x` total worker cores) across Stage 3A (`TF` combiner, `term_tf_rdd.partitionBy(6).cache()`, co-partitioned `TF x IDF` join) and Stage 3B (`aggregateByKey`), preventing executor stragglers while avoiding scheduler overhead.
-- Active Spark DAG stages, Shuffle read/write metrics, and RDD storage memory (`.cache()`) are exposed on **`http://localhost:4040`** (`--keep-ui-sec` keeps the UI alive after completion for inspection).
+### Distributed Optimizations Verified on Live 3-Host Cluster
+- **100% 2-Way HDFS Block Mirroring (`dfs.replication = 2`)**: Every shard in `/data/clean`, `/output/per_doc_tfidf`, and `/output/merged_tfidf` is mirrored across **both** `worker-trang` (`100.108.154.119:9866`) and `worker-hai` (`100.101.213.97:9876`) with `Under-replicated blocks: 0 (0.0%)`.
+- **Broadcast Corpus Constants**: Spark Driver ships `sc.broadcast((N, L_total))` once per Worker JVM instead of per task.
+- **Co-Partitioned In-Memory Join (`.partitionBy(8).cache()`)**: Configured to `8` RDD hash partitions (`2x` total Spark Worker CPU cores across `worker-trang` + `worker-hai`), joining `TF_merged(t)` and `IDF(t) = ln(N / DF(t))` in Executor RAM with zero secondary network shuffle.
 
 ---
 
-## 2. Verified 200-Page Wikipedia Corpus Summary (`data/urls/urls_200.txt`)
+## 2. Live Multi-Host Execution Metrics (`data/urls/urls_200.txt`)
 
-The `urls_200.txt` dataset spans **5 balanced domains** (40 articles each):
-1. Distributed Systems, Cloud & Storage (`MapReduce`, `Apache_Spark`, `Apache_Hadoop`, `Message_Passing_Interface`, `Remote_procedure_call`, `Network_File_System`, `Docker_(software)`, `Raft_(algorithm)`, ...)
-2. Artificial Intelligence, Machine Learning & Information Retrieval (`Tf-idf`, `Okapi_BM25`, `Inverted_index`, `PageRank`, `Transformer_(deep_learning_architecture)`, ...)
-3. Physics, Quantum Mechanics & Astronomy (`Quantum_mechanics`, `General_relativity`, `Higgs_boson`, `Black_hole`, ...)
-4. Molecular Biology, Genetics & Medicine (`CRISPR`, `DNA`, `Messenger_RNA`, `Adenosine_triphosphate`, `Penicillin`, `Polymerase_chain_reaction`, ...)
-5. Classical Music & World History (`Classical_music`, `Sonata`, `Symphony`, `Ludwig_van_Beethoven`, `Renaissance`, `Industrial_Revolution`, ...)
-
-### End-to-End Pipeline Metrics ($N = 200$)
+Measured directly from the live 3-machine cluster run (`master-node` + `worker-trang` + `worker-hai`):
 
 | Pipeline Metric | Measured Value | Distributed Systems Significance |
-| :--- | :--- | :--- |
-| **Input URLs (`urls_200.txt`)** | `200` canonical URLs | 100% HTTP `200 OK`, `0` failed, `0` duplicate `doc_id` |
-| **Stage 1 Raw HTML (`urls_200_raw.jsonl`)** | `159.05 MB` (`166,771,284` B) | Full raw Wikipedia HTML fetched via sharded workers |
-| **Stage 2 Clean Corpus (`urls_200_clean.jsonl`)** | `7.47 MB` (`7,836,571` B) | **95.30% HTML boilerplate reduction** prior to HDFS/Spark I/O |
-| **Total Clean Tokens Mapped** | `705,421` tokens | Input volume to Stage 3A `emit_term_occurrences` |
-| **Stage 3A Unique `(term, doc_id)` Records** | `274,854` records (`35.93 MB`) | **61.04% Map-side Combiner reduction** (`reduceByKey`) |
-| **Stage 3B Global Merged Vocabulary (`|V|`)** | `47,808` distinct terms (`14.20 MB`) | Aggregated via bounded top-$K$ (`K=10`) `aggregateByKey` |
-| **Serial Consistency (`max |Spark - Serial|`)** | `0.000e+00` (`< 1e-12`) | Exact key-set & IEEE-754 `float64` match (`PASS < 1e-6`) |
+| :--- | :---: | :--- |
+| **Input Seed URLs (`urls_200.txt`)** | `200` Wikipedia URLs | Sharded across both Ubuntu Workers via Spark Executors |
+| **Canonical Deduplicated Articles ($N$)** | `198` unique articles | Post-redirect deduplication (`0` empty documents) |
+| **Stage 1–2 Distributed Crawl & Clean Time** | `64.17 s` (`3.09 docs/s`) | Parallel HTTPS fetch + `-95.3%` HTML boilerplate stripping |
+| **Pooled Merged Corpus Length ($L_{\text{total}}$)** | `224,967` clean tokens | Virtual super-document denominator for $\text{TF}_{\text{merged}}(t)$ |
+| **Stage 3A Unique `(term, doc_id)` Postings** | `101,242` postings (`23.77 s`) | `8` mirrored HDFS partitions (`~23.2 MB`, `Rep=2`) |
+| **Stage 3B Global Merged Vocabulary ($|V|$)** | `26,055` unique terms (`16.05 s`) | Bounded Top-10 `aggregateByKey` (`~10.3 MB`, `Rep=2`) |
+| **Total End-to-End Multi-Host Runtime** | **`130 s`** | Full Crawl $\rightarrow$ HDFS $\rightarrow$ Spark Stage 3A $\rightarrow$ Stage 3B |
+| **Global Simplex & Oracle Consistency** | `< 1e-12` (`PASS`) | $\sum_{t \in V} \text{TF}_{\text{merged}}(t) = 1.0$ & exact IEEE-754 match |
 
 ---
 
-## 3. Top-20 Global Merged TF-IDF Terms Across 200 Wikipedia Articles (Stage 3B)
+## 3. Top-20 Global Merged TF-IDF Terms Across 200 Wikipedia URLs (`Merged_TF × IDF`)
 
-Ranked descending by `max_tfidf` (`IDF(t) = ln(200 / DF(t))`):
+Ranked descending by `tfidf = tf * idf`, where `tf = count / 224967` and `idf = ln(198 / df)`:
 
-| Rank | `term` | `df` | `idf` | `max_tfidf` | `mean_tfidf` | `sum_tfidf` | Top Representative Article (`doc_id`) |
+| Rank | `term` | Pooled `count` | `df` | `tf` (`Merged TF`) | `idf` | `tfidf` (`Merged TF-IDF`) | Top Contributing Article (`doc_id`) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| 1 | `mpi` | 2 | `4.605170` | `0.406866` | `0.204938` | `0.409876` | `Message_Passing_Interface` |
-| 2 | `docker` | 7 | `3.352407` | `0.328725` | `0.051545` | `0.360817` | `Docker_(software)` |
-| 3 | `flink` | 5 | `3.688879` | `0.260391` | `0.054714` | `0.273568` | `Apache_Flink` |
-| 4 | `grpc` | 5 | `3.688879` | `0.251851` | `0.054453` | `0.272264` | `GRPC` |
-| 5 | `sonata` | 17 | `2.465104` | `0.251780` | `0.018579` | `0.315845` | `Sonata` |
-| 6 | `hbase` | 7 | `3.352407` | `0.233211` | `0.039396` | `0.275770` | `Apache_HBase` |
-| 7 | `bm25` | 3 | `4.199705` | `0.217226` | `0.074965` | `0.224895` | `Okapi_BM25` |
-| 8 | `pagerank` | 5 | `3.688879` | `0.215671` | `0.045139` | `0.225693` | `PageRank` |
-| 9 | `ceph` | 4 | `3.912023` | `0.205125` | `0.056541` | `0.226162` | `Ceph_(software)` |
-| 10 | `atp` | 12 | `2.813411` | `0.198942` | `0.033491` | `0.401887` | `Adenosine_triphosphate` |
-| 11 | `inverted` | 10 | `2.995732` | `0.197608` | `0.022098` | `0.220984` | `Inverted_index` |
-| 12 | `zookeeper` | 5 | `3.688879` | `0.194152` | `0.043244` | `0.216220` | `Apache_ZooKeeper` |
-| 13 | `penicillin` | 8 | `3.218876` | `0.188569` | `0.026061` | `0.208484` | `Penicillin` |
-| 14 | `nfs` | 4 | `3.912023` | `0.187601` | `0.052613` | `0.210451` | `Network_File_System` |
-| 15 | `rpc` | 5 | `3.688879` | `0.184444` | `0.063134` | `0.315671` | `Remote_procedure_call` |
-| 16 | `pcr` | 7 | `3.352407` | `0.175495` | `0.027627` | `0.193389` | `Polymerase_chain_reaction` |
-| 17 | `cosine` | 7 | `3.352407` | `0.175369` | `0.029148` | `0.204035` | `Cosine_similarity` |
-| 18 | `kafka` | 8 | `3.218876` | `0.173805` | `0.024841` | `0.198727` | `Apache_Kafka` |
-| 19 | `spark` | 13 | `2.733368` | `0.173411` | `0.016051` | `0.208663` | `Apache_Spark` |
-| 20 | `higgs` | 4 | `3.912023` | `0.173393` | `0.056662` | `0.226650` | `Higgs_boson` |
+| 1 | `ai` | `348` | `4` | `0.001547` | `3.901973` | **`0.006036`** | `Artificial_intelligence` (`0.004770`) |
+| 2 | `instruments` | `755` | `36` | `0.003356` | `1.704748` | **`0.005721`** | `Musical_instrument` (`0.001485`) |
+| 3 | `quantum` | `730` | `38` | `0.003245` | `1.650681` | **`0.005356`** | `Quantum_mechanics` (`0.001328`) |
+| 4 | `learning` | `480` | `18` | `0.002134` | `2.397895` | **`0.005116`** | `Machine_learning` (`0.002633`) |
+| 5 | `roman` | `585` | `28` | `0.002600` | `1.956063` | **`0.005087`** | `Ancient_Rome` (`0.001635`) |
+| 6 | `music` | `637` | `38` | `0.002832` | `1.650681` | **`0.004674`** | `Classical_music` (`0.001211`) |
+| 7 | `data` | `682` | `49` | `0.003032` | `1.396447` | **`0.004233`** | `Machine_learning` (`0.000751`) |
+| 8 | `german` | `509` | `31` | `0.002263` | `1.854280` | **`0.004195`** | `Axis_powers` (`0.000981`) |
+| 9 | `war` | `532` | `36` | `0.002365` | `1.704748` | **`0.004031`** | `Axis_powers` (`0.001197`) |
+| 10 | `dna` | `452` | `30` | `0.002009` | `1.887070` | **`0.003791`** | `Agarose_gel_electrophoresis` (`0.000763`) |
+| 11 | `germany` | `324` | `15` | `0.001440` | `2.580217` | **`0.003716`** | `Axis_powers` (`0.002110`) |
+| 12 | `organ` | `343` | `18` | `0.001525` | `2.397895` | **`0.003656`** | `Organ_landscape_of_East_Frisia` (`0.001471`) |
+| 13 | `ddm` | `147` | `1` | `0.000653` | `5.288267` | **`0.003456`** | `Distributed_Data_Management_Architecture` (`0.003456`) |
+| 14 | `soviet` | `239` | `9` | `0.001062` | `3.091042` | **`0.003284`** | `World_War_II` (`0.001649`) |
+| 15 | `musical` | `383` | `32` | `0.001702` | `1.822531` | **`0.003103`** | `Musical_instrument` (`0.000891`) |
+| 16 | `instrument` | `442` | `42` | `0.001965` | `1.550597` | **`0.003047`** | `Musical_instrument` (`0.000469`) |
+| 17 | `sound` | `403` | `37` | `0.001791` | `1.677349` | **`0.003005`** | `Optical_sound` (`0.000440`) |
+| 18 | `kampinos` | `119` | `1` | `0.000529` | `5.288267` | **`0.002797`** | `Battle_of_Jaktorów` (`0.002797`) |
+| 19 | `rome` | `294` | `24` | `0.001307` | `2.110213` | **`0.002758`** | `Ancient_Rome` (`0.001294`) |
+| 20 | `japan` | `185` | `7` | `0.000822` | `3.342357` | **`0.002749`** | `Axis_powers` (`0.001322`) |

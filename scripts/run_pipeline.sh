@@ -4,10 +4,11 @@
 # Flow: urls_200.txt -> Crawl & Clean -> HDFS (/data/clean) -> Spark Stage 3A
 #       (TF-IDF DAG) -> Spark Stage 3B (Global Merged TF-IDF)
 #
-# Supports:
-#   --mode cluster : Full Docker HDFS (NameNode + 2 DataNodes) + Spark (Master + Workers)
-#   --mode local   : Pure-Python partitioned DAG fallback when Docker is unavailable
-#   --mode auto    : Uses Docker cluster if `docker` daemon is reachable, else local
+# Supports 3 execution backends:
+#   --mode ubuntu  : Real Multi-Host Ubuntu Cluster (1 Master Node + 2 Ubuntu Worker Nodes)
+#   --mode cluster : Single-host Docker Compose cluster (NameNode + DataNodes + Spark)
+#   --mode local   : Pure-Python partitioned DAG fallback when neither Ubuntu cluster nor Docker is up
+#   --mode auto    : Prefers native Ubuntu Hadoop/Spark if installed, else Docker cluster, else local
 # ==============================================================================
 
 set -euo pipefail
@@ -15,6 +16,11 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "${REPO_ROOT}"
+
+if [[ -f "${REPO_ROOT}/infra/ubuntu/cluster.env" ]]; then
+  # shellcheck disable=SC1091
+  source "${REPO_ROOT}/infra/ubuntu/cluster.env"
+fi
 
 URLS_FILE="data/urls/urls_200.txt"
 MODE="auto"
@@ -30,7 +36,7 @@ Usage: ./scripts/run_pipeline.sh [options]
 
 Options:
   --urls <path>           Input Wikipedia URL list (default: data/urls/urls_200.txt)
-  --mode <auto|cluster|local>
+  --mode <auto|ubuntu|cluster|local>
                           Execution backend (default: auto)
   --partitions <int>      RDD hash partitions (default: auto 2x Spark Worker cores)
   --crawl-workers <int>   Parallel HTTP fetcher shards for Stage 1 (default: 8)
@@ -93,20 +99,28 @@ detect_host_python() {
   fi
 }
 
+ubuntu_native_available() {
+  local s_home="${SPARK_HOME:-/opt/spark}"
+  local h_home="${HADOOP_HOME:-/opt/hadoop}"
+  [[ -x "${s_home}/bin/spark-submit" && -x "${h_home}/bin/hdfs" ]]
+}
+
 docker_available() {
   command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1
 }
 
 if [[ "${MODE}" == "auto" ]]; then
-  if docker_available; then
+  if ubuntu_native_available; then
+    MODE="ubuntu"
+  elif docker_available; then
     MODE="cluster"
   else
     MODE="local"
   fi
 fi
 
-if [[ "${MODE}" != "cluster" && "${MODE}" != "local" ]]; then
-  echo "[ERROR] --mode must be one of: auto, cluster, local (got '${MODE}')" >&2
+if [[ "${MODE}" != "ubuntu" && "${MODE}" != "cluster" && "${MODE}" != "local" ]]; then
+  echo "[ERROR] --mode must be one of: auto, ubuntu, cluster, local (got '${MODE}')" >&2
   exit 1
 fi
 
@@ -132,111 +146,124 @@ echo " Mode          : ${MODE}"
 echo " Input URLs    : ${URLS_FILE}"
 echo " Crawl Workers : ${CRAWL_WORKERS}"
 
-# ------------------------------------------------------------------------------
-# Helper: Parallel Sharded Stage 1 Crawl + Stage 2 HTML/NLP Clean
-# Executes inside `spark-master` container in cluster mode, or host Python in local mode.
-# ------------------------------------------------------------------------------
-run_parallel_crawl_and_clean() {
-  local runner_mode="$1"
-  local py_cmd="$2"
-
-  local tmp_dir
-  tmp_dir="$(mktemp -d "${REPO_ROOT}/data/raw/.shards_XXXXXX")"
-  trap 'rm -rf "${tmp_dir}"' RETURN
-
-  # Filter valid non-comment URLs and deduplicate exact lines while preserving order
-  awk 'NF && $1 !~ /^#/ { gsub(/\r$/, ""); if (!seen[$0]++) print $0 }' "${URLS_FILE}" > "${tmp_dir}/clean_urls.txt"
-  local total_urls
-  total_urls="$(wc -l < "${tmp_dir}/clean_urls.txt" | tr -d ' ')"
-
-  if [[ "${total_urls}" -eq 0 ]]; then
-    echo "[ERROR] No valid URLs found in ${URLS_FILE}" >&2
-    exit 1
-  fi
-
-  local workers="${CRAWL_WORKERS}"
-  if [[ "${workers}" -gt "${total_urls}" ]]; then
-    workers="${total_urls}"
-  fi
-  if [[ "${workers}" -lt 1 ]]; then
-    workers=1
-  fi
-
-  echo ""
-  echo ">>> [Stage 1/4] Crawling ${total_urls} Wikipedia pages across ${workers} parallel workers..."
-
-  # Round-robin distribute URLs across worker shards for balanced page sizes
-  for ((w = 0; w < workers; w++)); do
-    awk -v idx="${w}" -v mod="${workers}" '(NR - 1) % mod == idx { print $0 }' \
-      "${tmp_dir}/clean_urls.txt" > "${tmp_dir}/urls_part_${w}.txt"
-  done
-
-  local rel_tmp="data/raw/$(basename "${tmp_dir}")"
-  local pids=()
-
-  for ((w = 0; w < workers; w++)); do
-    local shard_in="${rel_tmp}/urls_part_${w}.txt"
-    local shard_out="${rel_tmp}/raw_part_${w}.jsonl"
-    if [[ "${runner_mode}" == "cluster" ]]; then
-      docker exec spark-master python3 -m crawler.wiki_fetcher \
-        --input "/workspace/${shard_in}" \
-        --output "/workspace/${shard_out}" \
-        > "${tmp_dir}/worker_${w}.log" 2>&1 &
-    else
-      "${py_cmd}" -m crawler.wiki_fetcher \
-        --input "${shard_in}" \
-        --output "${shard_out}" \
-        > "${tmp_dir}/worker_${w}.log" 2>&1 &
-    fi
-    pids+=("$!")
-  done
-
-  local failed_shards=0
-  for pid in "${pids[@]}"; do
-    if ! wait "${pid}"; then
-      failed_shards=$((failed_shards + 1))
-    fi
-  done
-
-  if [[ "${failed_shards}" -gt 0 ]]; then
-    echo "[WARN] ${failed_shards} crawler shard(s) reported non-zero exit status. Check logs if needed."
-  fi
-
-  : > "${RAW_JSONL}"
-  for ((w = 0; w < workers; w++)); do
-    if [[ -f "${tmp_dir}/raw_part_${w}.jsonl" ]]; then
-      cat "${tmp_dir}/raw_part_${w}.jsonl" >> "${RAW_JSONL}"
-    fi
-  done
-
-  local raw_count
-  raw_count="$(wc -l < "${RAW_JSONL}" | tr -d ' ')"
-  echo "    Stage 1 complete: fetched ${raw_count}/${total_urls} HTTP-200 HTML pages -> ${RAW_JSONL}"
-
-  echo ""
-  echo ">>> [Stage 2/4] Parsing Wikipedia HTML & tokenizing clean NLP corpus..."
-  if [[ "${runner_mode}" == "cluster" ]]; then
-    docker exec spark-master python3 -m preprocessor.tokenizer \
-      --input "/workspace/${RAW_JSONL}" \
-      --output "/workspace/${CLEAN_JSONL}"
-  else
-    "${py_cmd}" -m preprocessor.tokenizer \
-      --input "${RAW_JSONL}" \
-      --output "${CLEAN_JSONL}"
-  fi
-
-  local clean_count
-  clean_count="$(wc -l < "${CLEAN_JSONL}" | tr -d ' ')"
-  echo "    Stage 2 complete: ${clean_count} unique non-empty CleanDocument records -> ${CLEAN_JSONL}"
-
-  rm -rf "${tmp_dir}"
-  trap - RETURN
+build_pyfiles_bundle() {
+  local py_cmd="$1"
+  local zip_out="/tmp/tfidf_cluster_modules.zip"
+  "${py_cmd}" - "${REPO_ROOT}" "${zip_out}" <<'PYEOF'
+import pathlib, sys, zipfile
+root = pathlib.Path(sys.argv[1])
+out = pathlib.Path(sys.argv[2])
+pkgs = ("spark_jobs", "crawler", "preprocessor", "pipeline", "app")
+with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+    for pkg in pkgs:
+        pkg_dir = root / pkg
+        if pkg_dir.is_dir():
+            for asset in sorted(pkg_dir.rglob("*")):
+                if asset.is_file() and asset.suffix in (".py", ".txt"):
+                    zf.write(asset, asset.relative_to(root).as_posix())
+PYEOF
+  echo "${zip_out}"
 }
 
 # ==============================================================================
-# MODE A: DISTRIBUTED DOCKER HDFS + APACHE SPARK CLUSTER
+# MODE U: REAL MULTI-HOST UBUNTU CLUSTER (1 MASTER NODE + 2 UBUNTU WORKER NODES)
 # ==============================================================================
-if [[ "${MODE}" == "cluster" ]]; then
+if [[ "${MODE}" == "ubuntu" ]]; then
+  HOST_PY="$(detect_host_python)"
+  SPARK_BIN="${SPARK_HOME:-/opt/spark}/bin/spark-submit"
+  HDFS_BIN="${HADOOP_HOME:-/opt/hadoop}/bin/hdfs"
+  MASTER_HOST="${MASTER_HOSTNAME:-master-node}"
+  NAMENODE_URI="${HDFS_NAMENODE_URI:-hdfs://${MASTER_HOST}:9000}"
+  SPARK_URI="${SPARK_MASTER_URI:-spark://${MASTER_HOST}:7077}"
+
+  if [[ ! -x "${SPARK_BIN}" || ! -x "${HDFS_BIN}" ]]; then
+    echo "[ERROR] Native Spark/Hadoop not found at ${SPARK_BIN} / ${HDFS_BIN}." >&2
+    echo "        Run ./infra/ubuntu/cluster_ctl.sh deploy && ./infra/ubuntu/cluster_ctl.sh start first." >&2
+    exit 1
+  fi
+
+  if [[ -z "${PARTITIONS}" ]]; then
+    WORKER_CORES="${SPARK_WORKER_CORES:-2}"
+    PARTITIONS=$((2 * WORKER_CORES * 2))
+  fi
+
+  PY_BUNDLE="$(build_pyfiles_bundle "${HOST_PY}")"
+  SPARK_EXTRA_CONF=()
+  if [[ -n "${MASTER_IP:-}" ]]; then
+    SPARK_EXTRA_CONF+=(--conf "spark.driver.host=${MASTER_IP}" --conf "spark.driver.bindAddress=0.0.0.0")
+  fi
+  if [[ -n "${SPARK_DRIVER_PORT:-}" ]]; then
+    SPARK_EXTRA_CONF+=(--conf "spark.driver.port=${SPARK_DRIVER_PORT}")
+  fi
+  if [[ -n "${SPARK_BLOCKMGR_PORT:-}" ]]; then
+    SPARK_EXTRA_CONF+=(--conf "spark.blockManager.port=${SPARK_BLOCKMGR_PORT}")
+  fi
+
+  echo " HDFS NameNode : ${NAMENODE_URI}  (Web UI: http://${MASTER_IP:-localhost}:9870)"
+  echo " Spark Master  : ${SPARK_URI}   (Web UI: http://${MASTER_IP:-localhost}:8080)"
+  echo " RDD Partitions: ${PARTITIONS} (distributed across 2 Ubuntu Worker Nodes)"
+  echo " Code Bundle   : ${PY_BUNDLE} (auto-shipped to both Worker Executors via --py-files)"
+
+  "${HDFS_BIN}" dfs -mkdir -p /data/raw /data/clean /output
+
+  if [[ "${SKIP_CRAWL}" -eq 0 ]]; then
+    echo ""
+    echo ">>> [Stage 1-2/4] Distributed Wikipedia Crawl & Offline NLP across 2 Ubuntu Worker Nodes..."
+    "${SPARK_BIN}" \
+      --master "${SPARK_URI}" \
+      "${SPARK_EXTRA_CONF[@]}" \
+      --py-files "${PY_BUNDLE}" \
+      "${REPO_ROOT}/pipeline/crawl_to_hdfs.py" \
+      --mode spark \
+      --master "${SPARK_URI}" \
+      --workers "${CRAWL_WORKERS}" \
+      --input "${REPO_ROOT}/${URLS_FILE}" \
+      --hdfs-dir "${NAMENODE_URI}/data/clean"
+  else
+    echo ""
+    echo ">>> [Stage 1-2/4] --skip-crawl enabled; reusing ${NAMENODE_URI}/data/clean"
+  fi
+
+  echo ""
+  echo ">>> [Stage 3A/4] Running PySpark Core TF-IDF DAG across 2 Ubuntu Worker Nodes..."
+  "${SPARK_BIN}" \
+    --master "${SPARK_URI}" \
+    "${SPARK_EXTRA_CONF[@]}" \
+    --py-files "${PY_BUNDLE}" \
+    "${REPO_ROOT}/spark_jobs/tfidf_pipeline.py" \
+    --input "${NAMENODE_URI}/data/clean" \
+    --output "${NAMENODE_URI}/output/per_doc_tfidf" \
+    --partitions "${PARTITIONS}" \
+    --top "${TOP_K}" \
+    --keep-ui-sec "${KEEP_UI_SEC}" \
+    --overwrite
+
+  echo ""
+  echo ">>> [Stage 3B/4] Running PySpark Global Merged TF-IDF Aggregation across 2 Ubuntu Worker Nodes..."
+  "${SPARK_BIN}" \
+    --master "${SPARK_URI}" \
+    "${SPARK_EXTRA_CONF[@]}" \
+    --py-files "${PY_BUNDLE}" \
+    "${REPO_ROOT}/spark_jobs/merge_tfidf.py" \
+    --input "${NAMENODE_URI}/output/per_doc_tfidf" \
+    --output "${NAMENODE_URI}/output/merged_tfidf" \
+    --partitions "${PARTITIONS}" \
+    --top "${TOP_K}" \
+    --overwrite
+
+  echo ""
+  echo ">>> [HDFS Verification] Output partitions replicated across Ubuntu VPS DataNodes:"
+  "${HDFS_BIN}" dfs -ls -h /output/per_doc_tfidf
+  "${HDFS_BIN}" dfs -ls -h /output/merged_tfidf
+  "${HDFS_BIN}" dfs -cat "/output/merged_tfidf/part-*" > "${STAGE3B_LOCAL_OUT}"
+  echo "    Exported merged corpus snapshot to: ${STAGE3B_LOCAL_OUT}"
+  echo "    Launch Live Web Search UI on Laptop Master:"
+  echo "      python3 -m app.web_app --source ${NAMENODE_URI}/output/merged_tfidf --port ${WEB_SEARCH_PORT:-8765}"
+
+# ==============================================================================
+# MODE A: DISTRIBUTED DOCKER HDFS + APACHE SPARK CLUSTER (SINGLE MACHINE)
+# ==============================================================================
+elif [[ "${MODE}" == "cluster" ]]; then
   if ! docker ps --format '{{.Names}}' | grep -q '^namenode$' || \
      ! docker ps --format '{{.Names}}' | grep -q '^spark-master$'; then
     echo ""
@@ -244,11 +271,10 @@ if [[ "${MODE}" == "cluster" ]]; then
     bash "${SCRIPT_DIR}/cluster_up.sh"
   fi
 
-  # Detect total active Spark Worker cores to tune RDD partitions (2x total cores)
   if [[ -z "${PARTITIONS}" ]]; then
     WORKER_COUNT="$(docker ps --format '{{.Names}}' | grep -c '^spark-worker-' || true)"
     if [[ "${WORKER_COUNT}" -lt 1 ]]; then
-      WORKER_COUNT=3
+      WORKER_COUNT=2
     fi
     CORES_PER_WORKER="$(docker exec spark-worker-1 printenv SPARK_WORKER_CORES 2>/dev/null || echo 1)"
     TOTAL_CORES=$((WORKER_COUNT * CORES_PER_WORKER))
@@ -266,18 +292,10 @@ if [[ "${MODE}" == "cluster" ]]; then
   docker exec namenode hdfs dfs -mkdir -p /data/raw /data/clean /output
 
   if [[ "${SKIP_CRAWL}" -eq 0 ]]; then
-    if [[ -f "pipeline/crawl_to_hdfs.py" ]]; then
-      echo ""
-      echo ">>> [Stage 1-2/4] Running distributed crawl_to_hdfs pipeline..."
-      docker exec spark-master python3 -m pipeline.crawl_to_hdfs \
-        --input "/workspace/${URLS_FILE}"
-    else
-      run_parallel_crawl_and_clean "cluster" ""
-      echo ""
-      echo ">>> [HDFS Ingest] Uploading Stage 2 CleanDocument JSONL to HDFS (/data/clean)..."
-      docker exec namenode hdfs dfs -rm -f "/data/clean/*" >/dev/null 2>&1 || true
-      bash "${SCRIPT_DIR}/hdfs_manage.sh" put "${CLEAN_JSONL}" "/data/clean/${URL_STEM}_clean.jsonl"
-    fi
+    echo ""
+    echo ">>> [Stage 1-2/4] Running distributed crawl_to_hdfs pipeline..."
+    docker exec spark-master python3 -m pipeline.crawl_to_hdfs \
+      --input "/workspace/${URLS_FILE}"
   else
     echo ""
     echo ">>> [Stage 1-2/4] --skip-crawl enabled; using existing HDFS /data/clean dataset."
@@ -285,7 +303,6 @@ if [[ "${MODE}" == "cluster" ]]; then
 
   echo ""
   echo ">>> [Stage 3A/4] Running PySpark Core TF-IDF DAG (Broadcast N + Combiner + Co-partitioned Join)..."
-  echo "    Monitor live Spark DAG stages & tasks at: http://localhost:4040"
   docker exec spark-master /opt/spark/bin/spark-submit \
     --master spark://spark-master:7077 \
     /workspace/spark_jobs/tfidf_pipeline.py \
@@ -316,7 +333,7 @@ if [[ "${MODE}" == "cluster" ]]; then
   echo "    Exported merged corpus index snapshot to: ${STAGE3B_LOCAL_OUT}"
 
 # ==============================================================================
-# MODE B: LOCAL PARTITIONED EXECUTION (FALLBACK WITHOUT DOCKER DAEMON)
+# MODE B: LOCAL PARTITIONED EXECUTION (FALLBACK WITHOUT CLUSTER)
 # ==============================================================================
 else
   HOST_PY="$(detect_host_python)"
@@ -326,22 +343,22 @@ else
   fi
 
   if [[ -z "${PARTITIONS}" ]]; then
-    # Default to 6 partitions matching the 3-worker (2x cores) cluster topology
-    PARTITIONS=6
+    PARTITIONS=4
   fi
 
   echo " Python        : ${HOST_PY}"
-  echo " Partitions    : ${PARTITIONS} (simulating 2x3-core Spark Worker topology)"
+  echo " Partitions    : ${PARTITIONS} (simulating 1 Master + 2 Worker topology)"
 
   if [[ "${SKIP_CRAWL}" -eq 0 ]]; then
-    run_parallel_crawl_and_clean "local" "${HOST_PY}"
-  else
-    if [[ ! -f "${CLEAN_JSONL}" ]]; then
-      echo "[ERROR] --skip-crawl set, but ${CLEAN_JSONL} does not exist." >&2
-      exit 1
-    fi
-    echo ""
-    echo ">>> [Stage 1-2/4] --skip-crawl enabled; reusing ${CLEAN_JSONL}"
+    "${HOST_PY}" -m pipeline.crawl_to_hdfs \
+      --mode thread \
+      --skip-hdfs \
+      --input "${URLS_FILE}" \
+      --local-clean-dir "data/clean/${URL_STEM}_shards"
+    cat "data/clean/${URL_STEM}_shards"/part-*.jsonl > "${CLEAN_JSONL}"
+  elif [[ ! -f "${CLEAN_JSONL}" ]]; then
+    echo "[ERROR] --skip-crawl set, but ${CLEAN_JSONL} does not exist." >&2
+    exit 1
   fi
 
   echo ""

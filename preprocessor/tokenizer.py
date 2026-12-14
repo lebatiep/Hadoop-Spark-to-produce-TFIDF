@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import pkgutil
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,13 +16,24 @@ DEFAULT_STOPWORDS_PATH = Path(__file__).with_name("stopwords.txt")
 
 
 def load_stopwords(path: Path | str | None = None) -> frozenset[str]:
-    """Load stopwords from a local UTF-8 text file (one word per line)."""
+    """Load stopwords from a local UTF-8 text file or PySpark `--py-files` zip bundle."""
     if path is None:
         target = DEFAULT_STOPWORDS_PATH
     else:
         target = Path(path)
 
     if not target.exists():
+        if path is None:
+            try:
+                data = pkgutil.get_data("preprocessor", "stopwords.txt")
+            except OSError:
+                data = None
+            if data is not None:
+                return frozenset(
+                    line.strip().lower()
+                    for line in data.decode("utf-8").splitlines()
+                    if line.strip() and not line.strip().startswith("#")
+                )
         return frozenset()
 
     words: set[str] = set()

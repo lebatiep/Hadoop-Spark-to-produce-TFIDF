@@ -1,74 +1,45 @@
-# Infrastructure - Hadoop HDFS & Apache Spark Cluster (Docker)
+# Infrastructure — Hadoop HDFS 3.3.6 & Apache Spark 3.5.1 (`1 Master + 2 Workers`)
 
-Docker setup for a distributed cluster consisting of:
-- **Hadoop HDFS 3.3.6:** 1 NameNode + 2 DataNodes (`dfs.replication = 2`)
-- **Apache Spark 3.5.1:** 1 Master + 3 Workers (1 Core, 1GB RAM per worker) running a custom Python 3 image (`tfidf-spark:3.5.1`) pre-installed with `beautifulsoup4`, `requests`, and `lxml`.
+Supports **two deployment topologies** with identical `1 Master + 2 Workers` (`dfs.replication = 2`) full-mirroring architecture:
 
-## 1. Prerequisites
-- **Docker** and **Docker Compose (v2)** installed.
+1. **Primary Production Topology — Real Multi-Host Ubuntu Cluster (`infra/ubuntu/`)**:
+   - **Master Node (`master-node` — `100.105.247.90`)**: Laptop running Windows + WSL2 Ubuntu (or native Ubuntu) — hosts `HDFS NameNode (:9870, :9000)`, `Spark Master & Driver (:8080, :7077, :7078, :4040)`, and `Web Search UI (:8765)`.
+   - **Worker Node 1 (`worker-trang` — `100.108.154.119`)**: Ubuntu host running `HDFS DataNode 1 (:9866)` + `Spark Worker 1 (2 Cores, 1.5 GB RAM)`.
+   - **Worker Node 2 (`worker-hai` — `100.101.213.97`)**: Ubuntu host running `HDFS DataNode 2 (:9876)` + `Spark Worker 2 (2 Cores, 1.5 GB RAM)`.
+   - Full instructions: [`infra/ubuntu/README_UBUNTU_DEPLOY.md`](ubuntu/README_UBUNTU_DEPLOY.md) & node-replacement handbook: [`infra/ubuntu/HUONG_DAN_THAY_DOI_MASTER_WORKER.md`](ubuntu/HUONG_DAN_THAY_DOI_MASTER_WORKER.md).
 
-## 2. Build & Start the Cluster
-First-time setup (or after modifying `infra/Dockerfile.spark`), build the custom Spark image and start all 7 containers:
+2. **Single-Host Local Container Topology — Docker Compose (`infra/docker-compose.yml`)**:
+   - **Hadoop HDFS 3.3.6:** `namenode` + `datanode1` + `datanode2` (`dfs.replication = 2`)
+   - **Apache Spark 3.5.1:** `spark-master` + `spark-worker-1` + `spark-worker-2` (`6` containers total on `hadoop-spark-net`).
+
+---
+
+## Multi-Host Ubuntu Quick Commands
+
+```powershell
+# From Windows PowerShell on Master Laptop (starts Tailscale <-> WSL2 bridge + all 3 hosts):
+.\infra\ubuntu\start_windows_master.ps1
+```
 
 ```bash
+# Inside Ubuntu / WSL2 on Master Node:
+./infra/ubuntu/cluster_ctl.sh status        # Show JVM processes (jps) & HDFS report across all 3 hosts
+./infra/ubuntu/cluster_ctl.sh kill-node2    # [DEMO] Kill Spark Worker 2 + DataNode 2 on worker-hai live
+./infra/ubuntu/cluster_ctl.sh revive-node2  # [DEMO] Restore worker-hai back into the cluster
+```
+
+---
+
+## Single-Host Docker Compose Quick Commands
+
+```bash
+# Build & start all 6 containers (NameNode + 2 DataNodes + Spark Master + 2 Spark Workers)
 docker compose -f infra/docker-compose.yml up -d --build
-```
 
-For subsequent runs, use the startup script from the project root directory (starts all 7 containers and initializes `/data` and `/output` on HDFS):
-
-```bash
+# Or use the helper script (initializes /data/raw, /data/clean, /output on HDFS)
 ./scripts/cluster_up.sh
+
+# Manage HDFS paths (auto-detects native Ubuntu HDFS or Docker NameNode)
+./scripts/hdfs_manage.sh report
+./scripts/hdfs_manage.sh ls /output/merged_tfidf
 ```
-
-Verify that all 7 containers (`namenode`, `datanode1`, `datanode2`, `spark-master`, `spark-worker-1`, `spark-worker-2`, `spark-worker-3`) are running:
-
-```bash
-docker ps
-```
-
-## 3. Connection Info & Ports
-- **HDFS NameNode UI:** `http://localhost:9870` (verify 2 Live Nodes under **Datanodes**)
-- **HDFS RPC (for Spark/Python jobs):** `hdfs://namenode:9000`
-- **Spark Master UI:** `http://localhost:8080` (verify 3 Alive Workers)
-- **Spark Master RPC:** `spark://spark-master:7077`
-- **Spark Job UI:** `http://localhost:4040` (active while a Spark job is running)
-- **Internal Docker Network:** `hadoop-spark-net`
-
-## 4. HDFS Data Management (`hdfs_manage.sh`)
-Use the helper script to manage files on HDFS without typing long `docker exec` commands:
-
-```bash
-./scripts/hdfs_manage.sh init                    # Create /data and /output
-./scripts/hdfs_manage.sh ls /data                # List files in HDFS
-./scripts/hdfs_manage.sh put <local> <hdfs>      # Upload local file/folder to HDFS
-./scripts/hdfs_manage.sh get <hdfs> <local>      # Download from HDFS to local
-./scripts/hdfs_manage.sh cat <hdfs_file>         # View file content on HDFS
-./scripts/hdfs_manage.sh clean /output/*         # Clean output directory
-./scripts/hdfs_manage.sh report                  # Show HDFS cluster health report
-```
-
-## 5. Run a Spark Job (`spark-submit`)
-The project root directory is mounted at `/workspace` inside all Spark containers. Submit a PySpark job using:
-
-```bash
-docker exec spark-master /opt/spark/bin/spark-submit \
-  --master spark://spark-master:7077 \
-  /workspace/spark_jobs/tfidf_pipeline.py
-```
-
-## 6. Storage Fault-Tolerance Test (HDFS)
-Run the automated storage crash test (stops `datanode2`, verifies read/write availability via replica on `datanode1`, and restores `datanode2`):
-
-```bash
-./benchmarks/fault_hdfs.sh
-```
-
-## 7. Stop the Cluster
-- Stop containers while **keeping HDFS data**:
-  ```bash
-  docker compose -f infra/docker-compose.yml down
-  ```
-- Stop containers and **delete all HDFS data** (full reset):
-  ```bash
-  docker compose -f infra/docker-compose.yml down -v
-  ```

@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from app.search_cli import load_index, rank_pages
+from app.search_cli import load_index, rank_pages, resolve_hdfs_cat_command
 
 
 SAMPLE = Path(__file__).resolve().parents[1] / "data/mock/mock_merged_tfidf.jsonl"
@@ -40,3 +40,12 @@ class SearchCLITest(unittest.TestCase):
             )
             index = load_index(directory)
         self.assertEqual(rank_pages(index, "spark", 1)[0]["url"], "https://en.wikipedia.org/wiki/Spark")
+
+    @patch("app.search_cli.shutil.which")
+    def test_native_ubuntu_hdfs_cli_preferred_over_docker(self, which_mock):
+        which_mock.return_value = "/opt/hadoop/bin/hdfs"
+        cmd = resolve_hdfs_cat_command("hdfs://master-node:9000/output/merged_tfidf/part-*")
+        self.assertEqual(
+            cmd,
+            ["/opt/hadoop/bin/hdfs", "dfs", "-cat", "hdfs://master-node:9000/output/merged_tfidf/part-*"],
+        )

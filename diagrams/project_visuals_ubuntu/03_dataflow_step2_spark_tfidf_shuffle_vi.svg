@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="690" viewBox="0 0 1120 690">
+  <rect x="0" y="0" width="1120" height="690" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="658" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="50" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="20.2" font-weight="bold" fill="#1b365d">
+    LUỒNG DỮ LIỆU CHẶNG 3A: GỘP DOCS TÍNH TF, BROADCAST(N, L) &amp; LOCAL JOIN TRÊN RAM
+  </text>
+  <text x="560" y="73" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.3" fill="#4b5563">
+    spark_jobs/tf_stage.py + tfidf_pipeline.py  •  100% đọc đĩa tại chỗ (Data Locality)  •  Chỉ Shuffle qua mạng đúng 1 lần!
+  </text>
+
+  <!-- Top Master Broadcast Strip -->
+  <rect x="290" y="92" width="540" height="54" rx="10" fill="#f8fafc" stroke="#1b365d" stroke-width="1.8"/>
+  <text x="560" y="114" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#1b365d">
+    WINDOWS/WSL2 MASTER (Spark Driver — 100.105.247.90)
+  </text>
+  <text x="560" y="134" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.8" font-weight="bold" fill="#8b0000">
+    Phát sc.broadcast(N = 200, L_total = 705,421) xuống RAM 2 Workers (gửi 1 lần!)
+  </text>
+
+  <!-- Broadcast dashed arrows -->
+  <path d="M 350,146 L 350,168 L 250,168 L 250,183" fill="none" stroke="#1b365d" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <polygon points="250,190 245.4,180 254.6,180" fill="#1b365d"/>
+  <path d="M 770,146 L 770,168 L 870,168 L 870,183" fill="none" stroke="#1b365d" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <polygon points="870,190 865.4,180 874.6,180" fill="#1b365d"/>
+
+  <!-- ================= LEFT COLUMN: UBUNTU WORKER 1 ================= -->
+  <rect x="44" y="192" width="436" height="432" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.8"/>
+  <text x="262" y="218" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
+    WORKER-TRANG (100.108.154.119)
+  </text>
+
+  <!-- Step 1: Local Disk Read -->
+  <rect x="68" y="232" width="388" height="54" rx="8" fill="#b6d7a8" stroke="#222222" stroke-width="1.5"/>
+  <text x="262" y="254" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="bold" fill="#111111">1. Đọc Tại Chỗ DataNode 1 (0 Byte Qua Mạng)</text>
+  <text x="262" y="273" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" fill="#1f2937">100 bài đầu (~352,000 từ sạch)</text>
+
+  <line x1="262" y1="286" x2="262" y2="307" stroke="#1f2937" stroke-width="1.9"/><polygon points="262,314 257.4,304 266.6,304" fill="#1f2937"/>
+
+  <!-- Step 2: Map + Local Combiner -->
+  <rect x="68" y="316" width="388" height="66" rx="8" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="262" y="339" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">2. Map + Combiner Gộp Corpus (tf_stage.py)</text>
+  <text x="262" y="358" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#8b0000">Cộng dồn count(t) toàn tập -&gt; Giảm 61.04% gói tin!</text>
+  <text x="262" y="374" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.8" fill="#111111">TF_gộp(t) = sum(count) / L_total (Gộp 200 bài thành 1)</text>
+
+  <line x1="262" y1="382" x2="262" y2="419" stroke="#1f2937" stroke-width="1.9"/><polygon points="262,426 257.4,416 266.6,416" fill="#1f2937"/>
+
+  <!-- Step 3: Co-partitioned RAM Cache Bucket Even -->
+  <rect x="68" y="428" width="388" height="82" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="1.8"/>
+  <text x="262" y="451" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1b365d">3. Ghim RAM .cache(): Nhóm Từ hash(term) % 2 == 0</text>
+  <text x="262" y="471" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" fill="#111111">Gom ĐỦ mọi bài chứa "mpi", "spark" từ CẢ 2 MÁY</text>
+  <text x="262" y="492" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" font-weight="bold" fill="#1e5622">Đếm DF(t) tại chỗ -&gt; Tính IDF(t) = ln(200 / DF)</text>
+
+  <line x1="262" y1="510" x2="262" y2="533" stroke="#1f2937" stroke-width="1.9"/><polygon points="262,540 257.4,530 266.6,530" fill="#1f2937"/>
+
+  <!-- Step 4: Zero-Reshuffle Local Join -->
+  <rect x="68" y="542" width="388" height="64" rx="8" fill="#9fc896" stroke="#1e5622" stroke-width="1.7"/>
+  <text x="262" y="566" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.2" font-weight="bold" fill="#111111">4. Co-partitioned Local Join: TF_gộp × IDF</text>
+  <text x="262" y="588" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" font-weight="bold" fill="#1e5622">Nhân ngay trong RAM Worker 1 (0 Byte trộn mạng lại!)</text>
+
+  <!-- ================= RIGHT COLUMN: UBUNTU WORKER 2 ================= -->
+  <rect x="640" y="192" width="436" height="432" rx="12" fill="#cfe2f3" stroke="#222222" stroke-width="1.8"/>
+  <text x="858" y="218" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
+    WORKER-HAI (100.101.213.97)
+  </text>
+
+  <!-- Step 1: Local Disk Read -->
+  <rect x="664" y="232" width="388" height="54" rx="8" fill="#b6d7a8" stroke="#222222" stroke-width="1.5"/>
+  <text x="858" y="254" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.8" font-weight="bold" fill="#111111">1. Đọc Tại Chỗ DataNode 2 (0 Byte Qua Mạng)</text>
+  <text x="858" y="273" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" fill="#1f2937">100 bài sau (~353,421 từ sạch)</text>
+
+  <line x1="858" y1="286" x2="858" y2="307" stroke="#1f2937" stroke-width="1.9"/><polygon points="858,314 853.4,304 862.6,304" fill="#1f2937"/>
+
+  <!-- Step 2: Map + Local Combiner -->
+  <rect x="664" y="316" width="388" height="66" rx="8" fill="#fce5cd" stroke="#222222" stroke-width="1.5"/>
+  <text x="858" y="339" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#111111">2. Map + Combiner Gộp Corpus (tf_stage.py)</text>
+  <text x="858" y="358" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#8b0000">Cộng dồn count(t) toàn tập -&gt; Giảm 61.04% gói tin!</text>
+  <text x="858" y="374" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.8" fill="#111111">TF_gộp(t) = sum(count) / L_total (Gộp 200 bài thành 1)</text>
+
+  <line x1="858" y1="382" x2="858" y2="419" stroke="#1f2937" stroke-width="1.9"/><polygon points="858,426 853.4,416 862.6,416" fill="#1f2937"/>
+
+  <!-- Step 3: Co-partitioned RAM Cache Bucket Odd -->
+  <rect x="664" y="428" width="388" height="82" rx="8" fill="#ffffff" stroke="#1b365d" stroke-width="1.8"/>
+  <text x="858" y="451" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#1b365d">3. Ghim RAM .cache(): Nhóm Từ hash(term) % 2 == 1</text>
+  <text x="858" y="471" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" fill="#111111">Gom ĐỦ mọi bài chứa "docker", "flink" từ CẢ 2 MÁY</text>
+  <text x="858" y="492" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" font-weight="bold" fill="#1e5622">Đếm DF(t) tại chỗ -&gt; Tính IDF(t) = ln(200 / DF)</text>
+
+  <line x1="858" y1="510" x2="858" y2="533" stroke="#1f2937" stroke-width="1.9"/><polygon points="858,540 853.4,530 862.6,530" fill="#1f2937"/>
+
+  <!-- Step 4: Zero-Reshuffle Local Join -->
+  <rect x="664" y="542" width="388" height="64" rx="8" fill="#9fc896" stroke="#1e5622" stroke-width="1.7"/>
+  <text x="858" y="566" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.2" font-weight="bold" fill="#111111">4. Co-partitioned Local Join: TF_gộp × IDF</text>
+  <text x="858" y="588" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" font-weight="bold" fill="#1e5622">Nhân ngay trong RAM Worker 2 (0 Byte trộn mạng lại!)</text>
+
+  <!-- ================= CENTER SHUFFLE CROSSING ARROWS (Tailscale VPN) ================= -->
+  <line x1="456" y1="364" x2="657" y2="444" stroke="#8b0000" stroke-width="2.4"/>
+  <polygon points="663,446.5 652.1,447.1 655.6,438.5" fill="#8b0000"/>
+
+  <line x1="664" y1="364" x2="463" y2="444" stroke="#8b0000" stroke-width="2.4"/>
+  <polygon points="457,446.5 464.4,438.5 467.9,447.1" fill="#8b0000"/>
+
+  <rect x="492" y="330" width="136" height="44" rx="8" fill="#fff8f6" stroke="#8b0000" stroke-width="1.5"/>
+  <text x="560" y="349" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" fill="#8b0000">SHUFFLE CHÉO</text>
+  <text x="560" y="365" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.5" fill="#111111">partitionBy(term)</text>
+
+  <text x="560" y="652" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.2" font-weight="bold" fill="#1b365d">
+    Kết quả Chặng 3A: 274,854 dòng (term, doc_id, tf_gộp, idf, merged_tfidf, doc_tfidf) phân vùng chuẩn trên 2 Workers!
+  </text>
+</svg>

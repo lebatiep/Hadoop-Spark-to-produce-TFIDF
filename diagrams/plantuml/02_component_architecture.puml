@@ -10,34 +10,28 @@ package "Ingestion & Preprocessing (Đoàn Việt, Vũ Huyền)" {
   Crawler -> Cleaner
 }
 
-package "Distributed Storage (Thượng Hải)" {
-  database "HDFS Storage Layer
-(/data/clean & /output/merged)" as HDFS
+package "Distributed Storage & Multi-Host Infra (Thượng Hải)" {
+  database "HDFS Mirrored Storage (Rep=2)\n(/data/clean & /output/merged_tfidf)" as HDFS
 }
 
-package "TF-IDF Compute Engines (Tiệp, Trang)" {
-  [Spark RDD/DAG TF-IDF Engine] as SparkEng
-  [Global TF-IDF Merger] as Merger
-  [Hadoop 3-Job MR Baseline] as MRBase
-  [Serial Baseline Engine] as SerBase
-  SparkEng -> Merger
+package "Pooled TF-IDF Compute Engines (Tiệp, Trang)" {
+  [Spark Pooled TF Combiner (tf_stage.py)] as TFStage
+  [Spark Co-Partitioned IDF & Join (tfidf_pipeline.py)] as SparkEng
+  [Global Merged TF-IDF Aggregator (merge_tfidf.py)] as Merger
+  TFStage -> SparkEng : In-Memory RDD (.cache())
+  SparkEng -> Merger : Stage 3A Postings
 }
 
-package "Verification, Search & Benchmark (Quang, Nhật Nguyễn)" {
-  [Consistency Verifier (<1e-6)] as Verifier
-  [Keyword Search CLI / Web UI] as SearchApp
-  [Scalability & Fault Benchmark] as Bench
+package "Search UI, Consistency & Failover (Quang, Nhật Nguyễn)" {
+  [Oracle Consistency Suite (<1e-12)] as Verifier
+  [Keyword Search CLI & Web UI (:8765)] as SearchApp
+  [Live Worker Failover Controller (cluster_ctl.sh)] as Failover
 }
 
 Cleaner --> HDFS : CleanDocument JSONL
-HDFS --> SparkEng : Input Splits
-HDFS --> MRBase : Input Splits
-HDFS --> SerBase : JSONL Stream
-Merger --> HDFS : MergedTermTFIDF
-HDFS --> SearchApp
+HDFS --> TFStage : Node-Local Input Splits
+Merger --> HDFS : MergedTermTFIDF JSONL
+HDFS --> SearchApp : Live Index Stream
 Merger --> Verifier
-SerBase --> Verifier
-SparkEng --> Bench
-MRBase --> Bench
-SerBase --> Bench
+Failover ..> HDFS : Survives Single-Host Crash
 @enduml

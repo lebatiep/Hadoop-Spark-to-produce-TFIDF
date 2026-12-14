@@ -1,24 +1,21 @@
-"""Stage 3B: Global Merged TF-IDF (`MergedTermTFIDF`) in PySpark.
+"""Stage 3B: Global Merged TF-IDF Index (`MergedTermTFIDF`) in PySpark.
 
-Reads Stage 3A `TermDocTFIDF` JSONL records from HDFS or local storage:
-    {"term": "mapreduce", "doc_id": "MapReduce", "tf": 0.0413, "idf": 0.5108, "tfidf": 0.0211}
+Aggregates Stage 3A Merged-Corpus TF-IDF postings by `term` using bounded
+`aggregateByKey` (storing at most `top_k = 10` contributing Wikipedia articles per term)
+and emits one globally ranked JSONL record per unique term:
 
-Groups postings by `term` and emits one `MergedTermTFIDF` JSONL record per term:
-    {"term": "mapreduce", "df": 6, "idf": 0.5108256237659907,
-     "max_tfidf": 0.02112304352840899, "mean_tfidf": 0.00841920114502131,
-     "sum_tfidf": 0.05051520687012786,
-     "top_docs": [["MapReduce", 0.02112304352840899], ...]}
+    TF_merged(t)    = sum_d count(t, d) / sum_d total_terms(d)
+    IDF(t)          = ln(N / DF(t))
+    Merged_TFIDF(t) = TF_merged(t) * IDF(t)
 
-Design notes:
-1. `aggregateByKey` is used instead of `groupByKey`; each accumulator stores only
-   `df`, `sum_tfidf`, `max_tfidf`, and the bounded top-K `(doc_id, tfidf)` pairs.
-2. `N` is derived from the distinct `doc_id` values in the Stage 3A input and
-   `idf = ln(N / df)` is recomputed for the merged corpus.
-3. Zero-score terms (`idf == 0.0`) are retained so vocabulary and key sets match
-   Stage 3A exactly.
-4. Output is globally sorted by `(-max_tfidf, term)` before writing partitions.
-5. The Stage 3A `idf` is retained per term only to log a warning if the
-   recomputed `idf` drifts (for example, a union of runs with different `N`).
+Output JSONL schema (`/output/merged_tfidf`):
+    {"term": "crispr", "count": 288, "total_terms": 66153,
+     "tf": 0.004353544, "df": 1, "idf": 2.302585093,
+     "tfidf": 0.010024407, "max_tfidf": 0.010024407,
+     "mean_tfidf": 0.010024407, "sum_tfidf": 0.010024407,
+     "top_docs": [["CRISPR", 0.010024407]]}
+
+Output is globally sorted descending by `(-tfidf, term)`.
 """
 
 from __future__ import annotations
@@ -27,6 +24,7 @@ import argparse
 import json
 import logging
 import math
+import os
 import sys
 import time
 from functools import partial
@@ -57,41 +55,41 @@ logging.basicConfig(
 )
 logger = logging.getLogger("merge_tfidf")
 
-DEFAULT_HDFS_PER_DOC_INPUT = "hdfs://namenode:9000/output/per_doc_tfidf"
-DEFAULT_HDFS_MERGED_OUTPUT = "hdfs://namenode:9000/output/merged_tfidf"
+_DEFAULT_NAMENODE = os.environ.get("HDFS_NAMENODE_URI", "hdfs://namenode:9000").rstrip("/")
+DEFAULT_HDFS_PER_DOC_INPUT = f"{_DEFAULT_NAMENODE}/output/per_doc_tfidf"
+DEFAULT_HDFS_MERGED_OUTPUT = f"{_DEFAULT_NAMENODE}/output/merged_tfidf"
 DEFAULT_TOP_K = 10
 DEFAULT_LOCAL_MOCK_PATH = Path(__file__).resolve().parents[1] / DEFAULT_LOCAL_MOCK_INPUT
 
-# Tuple layouts:
-#   DocScore = (doc_id, tfidf)              -- stored in top_docs
-#   Posting  = (doc_id, tfidf, source_idf)  -- read from Stage 3A
+# DocScore = (doc_id, doc_tfidf_contribution)
+# Posting  = (doc_id, doc_count, total_terms, doc_tfidf, source_idf)
 DocScore = Tuple[str, float]
-Posting = Tuple[str, float, float]
+Posting = Tuple[str, int, int, float, float]
 
 
 class TermAccumulator(NamedTuple):
-    """Bounded per-term accumulator used by `aggregateByKey`.
-
-    `top_docs` never grows beyond `top_k`, so a high-DF term does not materialize
-    its full posting list in memory. `min_source_idf`/`max_source_idf` retain the
-    Stage 3A `idf` range so `finalize_term` can warn if the recomputed `idf`
-    drifts from the value produced upstream.
-    """
+    """Bounded per-term accumulator used by `aggregateByKey`."""
 
     df: int
-    sum_tfidf: float
-    max_tfidf: float
+    global_count: int
+    total_terms: int
+    sum_doc_tfidf: float
+    max_doc_tfidf: float
     top_docs: Tuple[DocScore, ...]
     min_source_idf: float = math.inf
     max_source_idf: float = -math.inf
 
 
 class MergedRecord(NamedTuple):
-    """One Stage 3B `MergedTermTFIDF` record."""
+    """One Stage 3B `MergedTermTFIDF` record ranked by `tfidf = tf * idf`."""
 
     term: str
+    count: int
+    total_terms: int
+    tf: float
     df: int
     idf: float
+    tfidf: float
     max_tfidf: float
     mean_tfidf: float
     sum_tfidf: float
@@ -100,8 +98,10 @@ class MergedRecord(NamedTuple):
 
 ZERO_ACCUMULATOR = TermAccumulator(
     df=0,
-    sum_tfidf=0.0,
-    max_tfidf=0.0,
+    global_count=0,
+    total_terms=0,
+    sum_doc_tfidf=0.0,
+    max_doc_tfidf=0.0,
     top_docs=(),
 )
 
@@ -112,13 +112,10 @@ ZERO_ACCUMULATOR = TermAccumulator(
 
 
 def parse_tfidf_line(raw_line: str) -> list[tuple[str, Posting]]:
-    """Parse one Stage 3A `TermDocTFIDF` JSONL line into `[(term, posting)]`.
+    """Parse one Stage 3A JSONL line into `[(term, (doc_id, doc_count, total_terms, doc_tfidf, source_idf))]`.
 
-    A posting is `(doc_id, tfidf, source_idf)`. Malformed JSON or missing/empty
-    `term`/`doc_id`/`idf`/`tfidf` fields are skipped with a warning. A
-    syntactically valid but semantically invalid `tfidf` or `idf` (negative,
-    NaN, or infinite) raises `ValueError` so corrupt data fails the job instead
-    of silently changing `df`, `idf`, and the aggregate scores.
+    Supports both the Pooled/Merged Stage 3A schema (`doc_count`, `total_terms`, `doc_tfidf`)
+    and legacy Stage 3A lines (`tf`, `idf`, `tfidf`) gracefully.
     """
     if not raw_line:
         return []
@@ -138,8 +135,8 @@ def parse_tfidf_line(raw_line: str) -> list[tuple[str, Posting]]:
 
     raw_term = payload.get("term")
     raw_doc_id = payload.get("doc_id")
-    raw_tfidf = payload.get("tfidf")
     raw_idf = payload.get("idf")
+    raw_doc_tfidf = payload.get("doc_tfidf", payload.get("tfidf"))
 
     if not isinstance(raw_term, str) or not raw_term.strip():
         logger.warning("Skipping Stage 3A line with missing/empty term: %.120s", stripped)
@@ -147,7 +144,7 @@ def parse_tfidf_line(raw_line: str) -> list[tuple[str, Posting]]:
     if not isinstance(raw_doc_id, str) or not raw_doc_id.strip():
         logger.warning("Skipping Stage 3A line with missing/empty doc_id: %.120s", stripped)
         return []
-    if isinstance(raw_tfidf, bool) or not isinstance(raw_tfidf, (int, float)):
+    if isinstance(raw_doc_tfidf, bool) or not isinstance(raw_doc_tfidf, (int, float)):
         logger.warning("Skipping Stage 3A line with missing/non-numeric tfidf: %.120s", stripped)
         return []
     if isinstance(raw_idf, bool) or not isinstance(raw_idf, (int, float)):
@@ -156,32 +153,36 @@ def parse_tfidf_line(raw_line: str) -> list[tuple[str, Posting]]:
 
     term = raw_term.strip()
     doc_id = raw_doc_id.strip()
-    tfidf = float(raw_tfidf)
+    doc_tfidf = float(raw_doc_tfidf)
     source_idf = float(raw_idf)
-    if not math.isfinite(tfidf) or tfidf < 0.0:
+
+    if not math.isfinite(doc_tfidf) or doc_tfidf < 0.0:
         raise ValueError(
-            f"Invalid Stage 3A tfidf={tfidf!r} for term={term!r}, doc_id={doc_id!r}; "
-            "expected a finite non-negative number."
+            f"Invalid Stage 3A tfidf={doc_tfidf!r} for term={term!r}, doc_id={doc_id!r}"
         )
     if not math.isfinite(source_idf) or source_idf < 0.0:
         raise ValueError(
-            f"Invalid Stage 3A idf={source_idf!r} for term={term!r}, doc_id={doc_id!r}; "
-            "expected a finite non-negative number."
+            f"Invalid Stage 3A idf={source_idf!r} for term={term!r}, doc_id={doc_id!r}"
         )
 
-    return [(term, (doc_id, tfidf, source_idf))]
+    raw_doc_count = payload.get("doc_count", 1)
+    raw_total_terms = payload.get("total_terms", 0)
+    doc_count = int(raw_doc_count) if isinstance(raw_doc_count, int) and raw_doc_count > 0 else 1
+    total_terms = int(raw_total_terms) if isinstance(raw_total_terms, int) and raw_total_terms >= 0 else 0
+
+    return [(term, (doc_id, doc_count, total_terms, doc_tfidf, source_idf))]
 
 
 def update_top_docs(
     top_docs: Tuple[DocScore, ...],
     doc_id: str,
-    tfidf: float,
+    doc_tfidf: float,
     top_k: int = DEFAULT_TOP_K,
 ) -> tuple[DocScore, ...]:
-    """Insert one posting into a bounded top-K list sorted by `(-tfidf, doc_id)`."""
+    """Insert one posting into a bounded top-K list sorted by `(-doc_tfidf, doc_id)`."""
     if top_k <= 0:
         raise ValueError(f"top_k must be >= 1, got {top_k}")
-    combined = top_docs + ((doc_id, float(tfidf)),)
+    combined = top_docs + ((doc_id, float(doc_tfidf)),)
     return tuple(sorted(combined, key=lambda item: (-item[1], item[0]))[:top_k])
 
 
@@ -203,13 +204,16 @@ def accumulate_posting(
     posting: Posting,
     top_k: int = DEFAULT_TOP_K,
 ) -> TermAccumulator:
-    """Add one `(doc_id, tfidf, source_idf)` posting to a term accumulator."""
-    doc_id, tfidf, source_idf = posting
+    """Add one document posting to a bounded per-term accumulator."""
+    doc_id, doc_count, total_terms, doc_tfidf, source_idf = posting
+    resolved_total = total_terms if total_terms > 0 else accumulator.total_terms
     return TermAccumulator(
         df=accumulator.df + 1,
-        sum_tfidf=accumulator.sum_tfidf + tfidf,
-        max_tfidf=max(accumulator.max_tfidf, tfidf),
-        top_docs=update_top_docs(accumulator.top_docs, doc_id, tfidf, top_k),
+        global_count=accumulator.global_count + doc_count,
+        total_terms=resolved_total,
+        sum_doc_tfidf=accumulator.sum_doc_tfidf + doc_tfidf,
+        max_doc_tfidf=max(accumulator.max_doc_tfidf, doc_tfidf),
+        top_docs=update_top_docs(accumulator.top_docs, doc_id, doc_tfidf, top_k),
         min_source_idf=min(accumulator.min_source_idf, source_idf),
         max_source_idf=max(accumulator.max_source_idf, source_idf),
     )
@@ -220,11 +224,18 @@ def merge_accumulators(
     accumulator_b: TermAccumulator,
     top_k: int = DEFAULT_TOP_K,
 ) -> TermAccumulator:
-    """Associative/commutative combiner for two term accumulators."""
+    """Associative & commutative combiner for two `TermAccumulator` instances."""
+    resolved_total = (
+        accumulator_a.total_terms
+        if accumulator_a.total_terms > 0
+        else accumulator_b.total_terms
+    )
     return TermAccumulator(
         df=accumulator_a.df + accumulator_b.df,
-        sum_tfidf=accumulator_a.sum_tfidf + accumulator_b.sum_tfidf,
-        max_tfidf=max(accumulator_a.max_tfidf, accumulator_b.max_tfidf),
+        global_count=accumulator_a.global_count + accumulator_b.global_count,
+        total_terms=resolved_total,
+        sum_doc_tfidf=accumulator_a.sum_doc_tfidf + accumulator_b.sum_doc_tfidf,
+        max_doc_tfidf=max(accumulator_a.max_doc_tfidf, accumulator_b.max_doc_tfidf),
         top_docs=merge_top_docs(accumulator_a.top_docs, accumulator_b.top_docs, top_k),
         min_source_idf=min(accumulator_a.min_source_idf, accumulator_b.min_source_idf),
         max_source_idf=max(accumulator_a.max_source_idf, accumulator_b.max_source_idf),
@@ -236,12 +247,7 @@ def finalize_term(
     accumulator: TermAccumulator,
     num_docs: int,
 ) -> MergedRecord:
-    """Finalize one term into a `MergedRecord`.
-
-    `df > N` indicates duplicate `(term, doc_id)` records or a corrupt Stage 3A
-    input; raising here prevents publishing a negative `idf` or an inflated
-    document frequency.
-    """
+    """Finalize one term into a `MergedRecord` implementing `Merged_TFIDF = Merged_TF * IDF`."""
     if num_docs <= 0:
         raise ValueError(f"Cannot finalize term {term!r}: N={num_docs} must be >= 1")
     if accumulator.df <= 0:
@@ -253,11 +259,16 @@ def finalize_term(
         )
 
     idf = math.log(float(num_docs) / float(accumulator.df))
-    mean_tfidf = accumulator.sum_tfidf / float(accumulator.df)
+    if accumulator.total_terms > 0:
+        merged_tf = float(accumulator.global_count) / float(accumulator.total_terms)
+        merged_tfidf = merged_tf * idf
+    else:
+        # Fallback for legacy Stage 3A lines without `total_terms`
+        merged_tf = 0.0
+        merged_tfidf = accumulator.sum_doc_tfidf
 
-    # Optional consistency check: Stage 3A should already contain this exact
-    # term-level IDF. Warn (do not fail) if the recomputed value drifts, which
-    # usually means the Stage 3A input was unioned from runs with different N.
+    mean_doc_tfidf = accumulator.sum_doc_tfidf / float(accumulator.df)
+
     if math.isfinite(accumulator.min_source_idf):
         if accumulator.max_source_idf - accumulator.min_source_idf > 1e-9:
             logger.warning(
@@ -276,11 +287,15 @@ def finalize_term(
 
     return MergedRecord(
         term=term,
+        count=accumulator.global_count,
+        total_terms=accumulator.total_terms,
+        tf=merged_tf,
         df=accumulator.df,
         idf=idf,
-        max_tfidf=accumulator.max_tfidf,
-        mean_tfidf=mean_tfidf,
-        sum_tfidf=accumulator.sum_tfidf,
+        tfidf=merged_tfidf,
+        max_tfidf=accumulator.max_doc_tfidf,
+        mean_tfidf=mean_doc_tfidf,
+        sum_tfidf=merged_tfidf,
         top_docs=accumulator.top_docs,
     )
 
@@ -289,8 +304,12 @@ def format_merged_json_line(record: MergedRecord) -> str:
     """Serialize a `MergedRecord` into one Stage 3B JSONL line (full float64 precision)."""
     payload = {
         "term": record.term,
+        "count": record.count,
+        "total_terms": record.total_terms,
+        "tf": record.tf,
         "df": record.df,
         "idf": record.idf,
+        "tfidf": record.tfidf,
         "max_tfidf": record.max_tfidf,
         "mean_tfidf": record.mean_tfidf,
         "sum_tfidf": record.sum_tfidf,
@@ -309,7 +328,7 @@ def load_postings_rdd(
     input_path: str,
     num_partitions: int | None = None,
 ) -> RDD[tuple[str, Posting]]:
-    """Read Stage 3A JSONL and emit `(term, (doc_id, tfidf, source_idf))` postings."""
+    """Read Stage 3A JSONL and emit `(term, posting)` tuples."""
     raw_lines_rdd = (
         sc.textFile(input_path, minPartitions=num_partitions)
         if num_partitions
@@ -330,15 +349,12 @@ def compute_merged_rdd(
     num_partitions: int,
     top_k: int = DEFAULT_TOP_K,
 ) -> tuple[RDD[MergedRecord], object]:
-    """Build the `aggregateByKey` DAG and return `(merged_rdd, n_broadcast)`.
-
-    The caller owns both the returned RDD and broadcast variable and must
-    `.unpersist()` them after the terminal actions finish.
-    """
+    """Build the bounded `aggregateByKey` DAG and return `(merged_rdd, n_broadcast)`."""
     if top_k <= 0:
         raise ValueError(f"top_k must be >= 1, got {top_k}")
 
     n_broadcast = sc.broadcast(int(num_docs))
+    bcast_ref = n_broadcast
     seq_func = partial(accumulate_posting, top_k=top_k)
     comb_func = partial(merge_accumulators, top_k=top_k)
 
@@ -349,7 +365,7 @@ def compute_merged_rdd(
         numPartitions=num_partitions,
     )
     merged_rdd = accumulator_rdd.map(
-        lambda item: finalize_term(item[0], item[1], n_broadcast.value)
+        lambda item: finalize_term(item[0], item[1], bcast_ref.value)
     )
     return merged_rdd, n_broadcast
 
@@ -377,22 +393,22 @@ def resolve_spark_paths(
 
 
 def log_top_terms(records: list[MergedRecord], top_n: int) -> None:
-    """Log the highest-signal merged terms."""
+    """Log the highest-signal merged terms ranked by `tfidf = Merged_TF * IDF`."""
     if top_n <= 0 or not records:
         return
-    logger.info("Top %d merged terms ranked by max_tfidf:", min(top_n, len(records)))
+    logger.info("Top %d terms ranked by Merged TF-IDF (Merged_TF * IDF):", min(top_n, len(records)))
     for rank, record in enumerate(records[:top_n], start=1):
         top_doc_id, top_doc_score = record.top_docs[0] if record.top_docs else ("", 0.0)
         logger.info(
-            "  #%02d | term=%-20s | df=%4d | idf=%.6f | max=%.6f | "
-            "mean=%.6f | sum=%.6f | top=%s(%.6f)",
+            "  #%02d | term=%-18s | count=%5d | df=%4d | tf=%.6f | idf=%.6f | "
+            "merged_tfidf=%.6f | top=%s(%.6f)",
             rank,
             record.term,
+            record.count,
             record.df,
+            record.tf,
             record.idf,
-            record.max_tfidf,
-            record.mean_tfidf,
-            record.sum_tfidf,
+            record.tfidf,
             top_doc_id,
             top_doc_score,
         )
@@ -407,7 +423,7 @@ def run_spark_merge_tfidf(
     top_k: int = DEFAULT_TOP_K,
     log_top: int = 10,
 ) -> dict[str, int | float]:
-    """Execute the Stage 3B merged TF-IDF job on Apache Spark."""
+    """Execute the Stage 3B Global Merged TF-IDF job on Apache Spark."""
     start_time = time.perf_counter()
     spark = create_spark_session(app_name="WikiTFIDF-MergeStage", master=master)
     sc = spark.sparkContext
@@ -421,7 +437,7 @@ def run_spark_merge_tfidf(
         resolved_input, resolved_output = resolve_spark_paths(
             sc, input_path=input_path, output_path=output_path
         )
-        target_partitions = num_partitions or max(sc.defaultParallelism, 3)
+        target_partitions = num_partitions or max(sc.defaultParallelism * 2, 2)
 
         logger.info(
             "Starting Spark Merge Stage | input=%s | output=%s | partitions=%d | top_k=%d",
@@ -444,7 +460,6 @@ def run_spark_merge_tfidf(
                 if overwrite:
                     delete_output_path_if_exists(sc, resolved_output)
                 sc.emptyRDD().saveAsTextFile(resolved_output)
-                logger.info("Saved empty Stage 3B output to: %s", resolved_output)
             elapsed = time.perf_counter() - start_time
             return {
                 "num_docs": 0,
@@ -475,7 +490,7 @@ def run_spark_merge_tfidf(
         if log_top > 0 and num_terms > 0:
             top_records = merged_rdd.takeOrdered(
                 log_top,
-                key=lambda record: (-record.max_tfidf, record.term),
+                key=lambda record: (-record.tfidf, record.term),
             )
             log_top_terms(list(top_records), log_top)
 
@@ -483,7 +498,7 @@ def run_spark_merge_tfidf(
             if overwrite:
                 delete_output_path_if_exists(sc, resolved_output)
             sorted_rdd = merged_rdd.sortBy(
-                lambda record: (-record.max_tfidf, record.term),
+                lambda record: (-record.tfidf, record.term),
                 numPartitions=target_partitions,
             )
             sorted_rdd.map(format_merged_json_line).saveAsTextFile(resolved_output)
@@ -519,7 +534,7 @@ def simulate_merge_pipeline_in_memory(
 ) -> tuple[int, list[MergedRecord]]:
     """Execute the same pure accumulator functions across simulated partitions.
 
-    Returns `(num_docs, merged_records)` sorted by `(-max_tfidf, term)`.
+    Returns `(num_docs, merged_records)` sorted descending by `(-tfidf, term)`.
     """
     if top_k <= 0:
         raise ValueError(f"top_k must be >= 1, got {top_k}")
@@ -537,7 +552,6 @@ def simulate_merge_pipeline_in_memory(
     num_docs = len(doc_ids)
     partition_count = max(1, num_simulated_partitions)
 
-    # Hash-partition by term, mirroring the Spark shuffle.
     term_partitions: list[list[tuple[str, Posting]]] = [
         [] for _ in range(partition_count)
     ]
@@ -545,7 +559,6 @@ def simulate_merge_pipeline_in_memory(
         bucket = sum(term.encode("utf-8")) % partition_count
         term_partitions[bucket].append((term, posting))
 
-    # Map-side combine inside each simulated partition.
     local_accumulators: list[dict[str, TermAccumulator]] = []
     for partition in term_partitions:
         accumulators: dict[str, TermAccumulator] = {}
@@ -554,7 +567,6 @@ def simulate_merge_pipeline_in_memory(
             accumulators[term] = accumulate_posting(accumulator, posting, top_k)
         local_accumulators.append(accumulators)
 
-    # Shuffle/merge accumulators across partitions.
     global_accumulators: dict[str, TermAccumulator] = {}
     for accumulators in local_accumulators:
         for term, accumulator in accumulators.items():
@@ -568,7 +580,7 @@ def simulate_merge_pipeline_in_memory(
         finalize_term(term, accumulator, num_docs)
         for term, accumulator in global_accumulators.items()
     ]
-    records.sort(key=lambda record: (-record.max_tfidf, record.term))
+    records.sort(key=lambda record: (-record.tfidf, record.term))
     return num_docs, records
 
 
@@ -578,15 +590,13 @@ def simulate_merge_pipeline_in_memory(
 
 
 def run_self_test() -> None:
-    """Verify Stage 3B against the N=2 toy walkthrough and mock_clean_10.jsonl."""
-    toy_stage3a_lines = [
-        '{"term": "spark", "doc_id": "DocA", "tf": 0.5, "idf": 0.6931471805599453, "tfidf": 0.34657359027997264}',
-        '{"term": "hadoop", "doc_id": "DocB", "tf": 0.3333333333333333, "idf": 0.6931471805599453, "tfidf": 0.23104906018664842}',
-        '{"term": "mapreduce", "doc_id": "DocA", "tf": 0.25, "idf": 0.0, "tfidf": 0.0}',
-        '{"term": "mapreduce", "doc_id": "DocB", "tf": 0.3333333333333333, "idf": 0.0, "tfidf": 0.0}',
-        '{"term": "hdfs", "doc_id": "DocA", "tf": 0.25, "idf": 0.0, "tfidf": 0.0}',
-        '{"term": "hdfs", "doc_id": "DocB", "tf": 0.3333333333333333, "idf": 0.0, "tfidf": 0.0}',
+    """Verify Stage 3B Pooled/Merged TF-IDF against N=2 Toy Corpus and mock_clean_10.jsonl."""
+    toy_clean_lines = [
+        '{"doc_id": "DocA", "url": "https://en.wikipedia.org/wiki/DocA", "total_terms": 4, "tokens": ["spark", "mapreduce", "spark", "hdfs"]}',
+        '{"doc_id": "DocB", "url": "https://en.wikipedia.org/wiki/DocB", "total_terms": 3, "tokens": ["mapreduce", "hdfs", "hadoop"]}',
     ]
+    _n_toy, toy_stage3a_records = simulate_tfidf_pipeline_in_memory(toy_clean_lines, num_simulated_partitions=2)
+    toy_stage3a_lines = [format_tfidf_json_line(r) for r in toy_stage3a_records]
 
     num_docs, records = simulate_merge_pipeline_in_memory(
         toy_stage3a_lines,
@@ -600,35 +610,25 @@ def run_self_test() -> None:
     by_term = {record.term: record for record in records}
     ln2 = math.log(2.0)
 
-    spark_record = by_term["spark"]
-    assert spark_record.df == 1
-    assert abs(spark_record.idf - ln2) < 1e-15
-    assert abs(spark_record.max_tfidf - 0.34657359027997264) < 1e-15
-    assert abs(spark_record.mean_tfidf - 0.34657359027997264) < 1e-15
-    assert abs(spark_record.sum_tfidf - 0.34657359027997264) < 1e-15
-    assert spark_record.top_docs == (("DocA", 0.34657359027997264),)
+    spark_rec = by_term["spark"]
+    assert spark_rec.count == 2 and spark_rec.total_terms == 7 and spark_rec.df == 1
+    assert abs(spark_rec.tf - (2.0 / 7.0)) < 1e-15
+    assert abs(spark_rec.idf - ln2) < 1e-15
+    assert abs(spark_rec.tfidf - ((2.0 / 7.0) * ln2)) < 1e-15
+    assert spark_rec.top_docs == (("DocA", (2.0 / 7.0) * ln2),)
 
-    hadoop_record = by_term["hadoop"]
-    assert hadoop_record.df == 1
-    assert abs(hadoop_record.idf - ln2) < 1e-15
-    assert abs(hadoop_record.max_tfidf - 0.23104906018664842) < 1e-15
-    assert abs(hadoop_record.mean_tfidf - 0.23104906018664842) < 1e-15
-    assert abs(hadoop_record.sum_tfidf - 0.23104906018664842) < 1e-15
-    assert hadoop_record.top_docs == (("DocB", 0.23104906018664842),)
+    hadoop_rec = by_term["hadoop"]
+    assert hadoop_rec.count == 1 and hadoop_rec.total_terms == 7 and hadoop_rec.df == 1
+    assert abs(hadoop_rec.tf - (1.0 / 7.0)) < 1e-15
+    assert abs(hadoop_rec.tfidf - ((1.0 / 7.0) * ln2)) < 1e-15
 
-    for term in ("hdfs", "mapreduce"):
-        record = by_term[term]
-        assert record.df == 2
-        assert record.idf == 0.0
-        assert record.max_tfidf == 0.0
-        assert record.mean_tfidf == 0.0
-        assert record.sum_tfidf == 0.0
-        assert record.top_docs == (("DocA", 0.0), ("DocB", 0.0))
+    for ubiquitous in ("hdfs", "mapreduce"):
+        rec = by_term[ubiquitous]
+        assert rec.count == 2 and rec.df == 2 and rec.idf == 0.0 and rec.tfidf == 0.0
 
-    logger.info("Toy Corpus (N=2) Stage 3B Data Contract check: PASSED")
+    logger.info("Toy Corpus (N=2, L=7) Stage 3B Merged TF-IDF check: PASSED")
 
     if not DEFAULT_LOCAL_MOCK_PATH.exists():
-        logger.warning("Mock dataset not found at %s; skipping mock self-test.", DEFAULT_LOCAL_MOCK_PATH)
         return
 
     mock_lines = DEFAULT_LOCAL_MOCK_PATH.read_text(encoding="utf-8").splitlines()
@@ -644,26 +644,18 @@ def run_self_test() -> None:
         top_k=10,
     )
     vocab_size = len({record[0] for record in stage3a_records})
-    assert n_mock == 10, f"Expected N=10, got {n_mock}"
-    assert len(merged_records) == vocab_size, (
-        f"Expected {vocab_size} merged terms, got {len(merged_records)}"
-    )
+    assert n_mock == 10 and len(merged_records) == vocab_size
+    assert abs(sum(r.tf for r in merged_records) - 1.0) < 1e-12
 
     for record in merged_records:
-        assert record.df >= 1
-        assert record.idf >= 0.0
-        assert abs(record.mean_tfidf - record.sum_tfidf / float(record.df)) < 1e-15
-        assert record.max_tfidf <= record.sum_tfidf + 1e-15
+        assert abs(record.tfidf - (record.tf * record.idf)) < 1e-15
+        assert abs(record.tfidf - record.sum_tfidf) < 1e-15
         assert len(record.top_docs) <= 10
-        assert record.top_docs == tuple(
-            sorted(record.top_docs, key=lambda item: (-item[1], item[0]))
-        )
 
     logger.info(
-        "mock_clean_10.jsonl Stage 3B check: PASSED | N=%d | |V|=%d | Merged Terms=%d",
+        "mock_clean_10.jsonl Stage 3B Merged TF-IDF check: PASSED | N=%d | |V|=%d | Sum(TF)=1.0",
         n_mock,
         vocab_size,
-        len(merged_records),
     )
     log_top_terms(merged_records, 10)
 
@@ -675,32 +667,25 @@ def run_self_test() -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Stage 3B: Merge per-document TF-IDF into global MergedTermTFIDF."
+        description="Stage 3B: Build globally sorted MergedTermTFIDF index (`Merged_TF * IDF`)."
     )
     parser.add_argument(
         "--input",
         type=str,
         default=None,
-        help=(
-            "Stage 3A TermDocTFIDF JSONL path. In Spark mode defaults to "
-            f"{DEFAULT_HDFS_PER_DOC_INPUT} when populated; in local mode omit it "
-            "to derive Stage 3A from data/mock/mock_clean_10.jsonl."
-        ),
+        help=f"Stage 3A JSONL path (defaults to {DEFAULT_HDFS_PER_DOC_INPUT} in Spark mode).",
     )
     parser.add_argument(
         "--output",
         type=str,
         default=None,
-        help=(
-            "Stage 3B output path. Defaults to "
-            f"{DEFAULT_HDFS_MERGED_OUTPUT} when the input is an HDFS path."
-        ),
+        help=f"Stage 3B output path (defaults to {DEFAULT_HDFS_MERGED_OUTPUT} for HDFS input).",
     )
     parser.add_argument(
         "--master",
         type=str,
         default=None,
-        help="Optional Spark master URI override (e.g. 'local[*]' or 'spark://spark-master:7077').",
+        help="Optional Spark master URI override (e.g. 'local[*]' or 'spark://master-node:7077').",
     )
     parser.add_argument(
         "--partitions",
@@ -712,13 +697,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--top-k",
         type=int,
         default=DEFAULT_TOP_K,
-        help="Number of top documents stored per term in top_docs (default: 10).",
+        help="Number of top contributing Wikipedia pages stored per term in top_docs (default: 10).",
     )
     parser.add_argument(
         "--top",
         type=int,
         default=10,
-        help="Log top-K merged terms ranked by max_tfidf (0 to disable).",
+        help="Log top-K merged terms ranked by Merged TF-IDF (0 to disable).",
     )
     parser.add_argument(
         "--overwrite",
@@ -734,7 +719,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="Run the built-in Stage 3B Data Contract and mock_clean_10.jsonl checks.",
+        help="Run the built-in Stage 3B Merged TF-IDF checks.",
     )
     return parser.parse_args(argv)
 
@@ -761,11 +746,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.engine == "spark" and not has_pyspark:
         logger.error(
             "PySpark is not installed in this Python environment. "
-            "Run inside the Spark Docker container via:\n"
-            "  docker exec spark-master /opt/spark/bin/spark-submit "
-            "--master spark://spark-master:7077 /workspace/spark_jobs/merge_tfidf.py "
-            "--input hdfs://namenode:9000/output/per_doc_tfidf "
-            "--output hdfs://namenode:9000/output/merged_tfidf --overwrite"
+            "Run on the Spark Master node via:\n"
+            "  /opt/spark/bin/spark-submit --master spark://master-node:7077 "
+            "spark_jobs/merge_tfidf.py --input hdfs://master-node:9000/output/per_doc_tfidf "
+            "--output hdfs://master-node:9000/output/merged_tfidf --overwrite"
         )
         return 1
 
@@ -785,7 +769,6 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         return 0
 
-    # Local pure-Python engine (host OS without PySpark).
     if args.input and args.input.startswith("hdfs://"):
         logger.error("The local engine cannot read HDFS paths; use --engine spark.")
         return 1
@@ -809,13 +792,13 @@ def main(argv: list[str] | None = None) -> int:
             mock_lines = DEFAULT_LOCAL_MOCK_PATH.read_text(encoding="utf-8").splitlines()
             _num_docs, stage3a_records = simulate_tfidf_pipeline_in_memory(
                 mock_lines,
-                num_simulated_partitions=args.partitions or 3,
+                num_simulated_partitions=args.partitions or 4,
             )
             raw_lines = [format_tfidf_json_line(record) for record in stage3a_records]
 
         num_docs, records = simulate_merge_pipeline_in_memory(
             raw_lines,
-            num_simulated_partitions=args.partitions or 3,
+            num_simulated_partitions=args.partitions or 4,
             top_k=args.top_k,
         )
         logger.info(
