@@ -83,17 +83,17 @@
   </text>
 
   <rect x="204" y="420" width="205" height="96" rx="18" fill="#9fc896" stroke="#222222" stroke-width="1.6"/>
-  <text x="306" y="450" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">Stage 1: TF + Combiner</text>
-  <text x="306" y="472" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">Đếm len(tokens) trên RAM</text>
-  <text x="306" y="492" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">partitionBy(6).cache()</text>
+  <text x="306" y="450" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.2" font-weight="bold" fill="#111111">Stage 1: TF_gộp + Comb</text>
+  <text x="306" y="472" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">Gộp L_total &amp; sum(count)</text>
+  <text x="306" y="492" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" font-weight="bold" fill="#111111">partitionBy(P).cache()</text>
 
   <line x1="409.0" y1="468.0" x2="442.0" y2="468.0" stroke="#1e5622" stroke-width="2.2"/><polygon points="449.0,468.0 439.0,472.6 439.0,463.4" fill="#1e5622"/>
   <text x="427" y="455" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.5" font-weight="bold" fill="#1e5622">RAM</text>
 
   <rect x="451" y="420" width="215" height="96" rx="18" fill="#9fc896" stroke="#222222" stroke-width="1.6"/>
-  <text x="558" y="450" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#111111">Stage 2: IDF &amp; Local Join</text>
-  <text x="558" y="472" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" fill="#1f2937">sc.broadcast(N=200)</text>
-  <text x="558" y="492" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.5" font-weight="bold" fill="#111111">Co-partitioned TF × IDF</text>
+  <text x="558" y="450" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.2" font-weight="bold" fill="#111111">Stage 2: IDF &amp; Local Join</text>
+  <text x="558" y="472" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.2" fill="#1f2937">sc.broadcast(N, L_total)</text>
+  <text x="558" y="492" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11.3" font-weight="bold" fill="#111111">TF_gộp × ln(N / DF)</text>
 
   <line x1="666.0" y1="468.0" x2="699.0" y2="468.0" stroke="#1e5622" stroke-width="2.2"/><polygon points="706.0,468.0 696.0,472.6 696.0,463.4" fill="#1e5622"/>
   <text x="684" y="455" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.5" font-weight="bold" fill="#1e5622">RAM</text>

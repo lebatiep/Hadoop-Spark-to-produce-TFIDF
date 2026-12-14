@@ -1,5 +1,5 @@
 @startuml
-title Deployment Diagram - Hadoop HDFS & Apache Spark Cluster (Docker Linux)
+title Deployment Diagram - Multi-Host Hadoop HDFS 3.3.6 & Apache Spark 3.5.1 (1 Master + 2 Ubuntu Workers)
 skinparam shadowing false
 skinparam componentStyle uml2
 
@@ -9,36 +9,34 @@ cloud "External Internet" {
   }
 }
 
-node "Linux / WSL2 Host (Docker Network: ds-cluster-net)" {
-  node "Client / Driver Node" <<device>> {
-    artifact "run_pipeline.sh & urls.txt" as CLI
-    node "Spark Driver (PySpark)" <<executionEnvironment>> as Driver
-    artifact "Search CLI / Web UI" as SearchUI
+package "Encrypted Tailscale / WireGuard Mesh VPN (100.x.y.z)" {
+  node "Master Node (Windows + WSL2 Ubuntu — 100.105.247.90)" <<device>> {
+    artifact "run_pipeline.sh & start_windows_master.ps1" as CLI
+    node "HDFS NameNode (:9870 UI / :9000 RPC)" <<executionEnvironment>> as NN
+    node "Spark Master & Driver (:8080 / :7077 / :7078 / :4040)" <<executionEnvironment>> as SM
+    artifact "Web Search UI (:8765) & Search CLI" as SearchUI
   }
 
-  package "Control Plane" {
-    node "HDFS NameNode" <<container>> as NN {
-      artifact "NameNode (:9870 UI / :9000 IPC)"
-    }
-    node "Spark Master" <<container>> as SM {
-      artifact "Master (:8080 UI / :7077 RPC)"
-    }
+  node "Ubuntu Worker 1: worker-trang (100.108.154.119)" <<device>> {
+    node "HDFS DataNode 1 (:9866 — Rep=2 Mirror)" <<executionEnvironment>> as DN1
+    node "Spark Worker 1 (Executor + Python 3)" <<executionEnvironment>> as SW1
+    SW1 <--> DN1 : Node-Local Disk I/O (0 Network Bytes)
   }
 
-  package "Data & Compute Plane (Co-located for Data Locality)" {
-    node "Worker Node 1..N (Scale-out)" <<container>> as WN {
-      node "Spark Worker (Executor + Python)" <<executionEnvironment>> as SW
-      node "HDFS DataNode (Block Replicas)" <<executionEnvironment>> as DN
-      SW <--> DN : Local Disk I/O (Data Locality)
-    }
+  node "Ubuntu Worker 2: worker-hai (100.101.213.97)" <<device>> {
+    node "HDFS DataNode 2 (:9876 — Rep=2 Mirror)" <<executionEnvironment>> as DN2
+    node "Spark Worker 2 (Executor + Python 3)" <<executionEnvironment>> as SW2
+    SW2 <--> DN2 : Node-Local Disk I/O (0 Network Bytes)
   }
 }
 
-CLI --> Driver
-Driver --> SM : Submit DAG (:7077)
-Driver --> NN : Block Metadata (:9000)
-SM --> SW : Launch Tasks
-NN <--> DN : Heartbeat & Replication=2
-SW --> WikiAPI : Parallel HTTPS GET (Retry + Backoff)
-SearchUI --> NN : Query /output/merged_tfidf
+CLI --> SM : spark-submit (--py-files)
+SM --> SW1 : Broadcast(N, L_total) & Launch Tasks
+SM --> SW2 : Broadcast(N, L_total) & Launch Tasks
+NN <--> DN1 : Heartbeat & Block Metadata
+NN <--> DN2 : Heartbeat & Block Metadata
+DN1 <--> DN2 : Cross-Host Block Replication (Rep=2)
+SW1 --> WikiAPI : Parallel HTTPS GET (Sharded URLs)
+SW2 --> WikiAPI : Parallel HTTPS GET (Sharded URLs)
+SearchUI --> NN : Stream /output/merged_tfidf
 @enduml

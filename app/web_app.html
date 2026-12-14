@@ -17,7 +17,7 @@
   <main class="wrap">
     <section class="lookup" aria-labelledby="page-title">
       <h1 id="page-title">Tra cứu Wikipedia</h1>
-      <p>Tìm bài viết và khám phá từ khóa đặc trưng theo điểm TF-IDF.</p>
+      <p>Tìm bài viết và khám phá từ khóa đặc trưng theo điểm Merged TF-IDF (gộp toàn bộ tập văn bản tính TF).</p>
       <form method="get" action="/" class="search-form">
         <label for="q">Từ khóa</label>
         <div class="search-controls">
@@ -36,11 +36,11 @@
       <section class="panel" aria-labelledby="ranking-title">
         <div class="panel-head">
           <h2 id="ranking-title">Từ khóa nổi bật</h2>
-          <p>$visible / $total từ khóa, xếp theo TF-IDF cao nhất</p>
+          <p>$visible / $total từ khóa, xếp theo Merged TF-IDF giảm dần</p>
         </div>
         <div class="table-scroll">
           <table aria-labelledby="ranking-title">
-            <thead><tr><th scope="col">Hạng</th><th scope="col">Từ khóa</th><th scope="col"><abbr title="Số trang chứa từ khóa">DF</abbr></th><th scope="col">Cao nhất</th><th scope="col">Trung bình</th></tr></thead>
+            <thead><tr><th scope="col">Hạng</th><th scope="col">Từ khóa</th><th scope="col"><abbr title="Số trang Wikipedia chứa từ khóa">DF</abbr></th><th scope="col"><abbr title="TF gộp toàn tập × ln(N / DF)">Merged TF-IDF</abbr></th><th scope="col"><abbr title="Tổng số lần xuất hiện / Tổng số từ toàn tập">Merged TF</abbr></th></tr></thead>
             <tbody>$rows</tbody>
           </table>
         </div>
@@ -48,7 +48,7 @@
       <section class="panel" aria-labelledby="results-title">
         <div class="panel-head">
           <h2 id="results-title">Trang Wikipedia</h2>
-          <p>Kết quả theo điểm TF-IDF giảm dần</p>
+          <p>Đóng góp điểm TF-IDF của từng trang giảm dần</p>
         </div>
         <div class="results">$results</div>
       </section>

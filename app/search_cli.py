@@ -1,16 +1,31 @@
 """Search local or HDFS Merged TF-IDF JSONL output."""
 import argparse
 import json
+import os
+import shutil
 import subprocess
 from pathlib import Path
 from urllib.parse import quote
+
+
+def resolve_hdfs_cat_command(hdfs_glob_path):
+    """Build `hdfs dfs -cat` command preferring native Ubuntu Hadoop CLI over Docker."""
+    hdfs_bin = shutil.which("hdfs")
+    if not hdfs_bin:
+        hadoop_home = os.environ.get("HADOOP_HOME", "/opt/hadoop")
+        candidate = Path(hadoop_home) / "bin" / "hdfs"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            hdfs_bin = str(candidate)
+    if hdfs_bin:
+        return [hdfs_bin, "dfs", "-cat", hdfs_glob_path]
+    return ["docker", "exec", "namenode", "hdfs", "dfs", "-cat", hdfs_glob_path]
 
 
 def load_index(source):
     if source.startswith("hdfs://"):
         path = source.rstrip("/") + "/part-*"
         result = subprocess.run(
-            ["docker", "exec", "namenode", "hdfs", "dfs", "-cat", path],
+            resolve_hdfs_cat_command(path),
             capture_output=True, text=True, encoding="utf-8", check=True,
         )
         lines = result.stdout.splitlines()
@@ -46,8 +61,18 @@ def load_index(source):
     return index
 
 
+def term_score(row):
+    """Return global Merged TF-IDF score (with legacy max_tfidf fallback)."""
+    return row["tfidf"] if "tfidf" in row else row["max_tfidf"]
+
+
+def term_tf(row):
+    """Return global Pooled/Merged TF score (with legacy mean_tfidf fallback)."""
+    return row["tf"] if "tf" in row else row["mean_tfidf"]
+
+
 def rank_terms(index, limit):
-    return sorted(index.items(), key=lambda item: (-item[1]["max_tfidf"], item[0]))[:limit]
+    return sorted(index.items(), key=lambda item: (-term_score(item[1]), item[0]))[:limit]
 
 
 def rank_pages(index, term, limit):
@@ -81,9 +106,9 @@ def main():
     try:
         index = load_index(args.source)
         if args.action == "top":
-            print(f"{'TERM':<28} {'DF':>6} {'MAX TF-IDF':>12} {'MEAN TF-IDF':>12}")
+            print(f"{'TERM':<28} {'DF':>6} {'MERGED TF-IDF':>14} {'MERGED TF':>12}")
             for term, row in rank_terms(index, args.limit):
-                print(f"{term:<28} {row['df']:>6} {row['max_tfidf']:>12.6f} {row['mean_tfidf']:>12.6f}")
+                print(f"{term:<28} {row['df']:>6} {term_score(row):>14.6f} {term_tf(row):>12.6f}")
         elif args.action == "search":
             search(index, args.term, args.limit)
         else:

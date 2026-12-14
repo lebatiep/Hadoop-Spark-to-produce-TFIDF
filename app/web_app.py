@@ -7,7 +7,7 @@ from string import Template
 from subprocess import CalledProcessError
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from app.search_cli import load_index, rank_pages, rank_terms
+from app.search_cli import load_index, rank_pages, rank_terms, term_score, term_tf
 
 HERE = Path(__file__).resolve().parent
 SAMPLE = HERE.parent / "data/mock/mock_merged_tfidf.jsonl"
@@ -34,7 +34,7 @@ def render(template, index, term, limit):
         rows.append(
             f'<tr><td>{position}</td><th scope="row"><a href="{escape(href)}"{current}>'
             f'{escape(word)}</a></th><td>{row["df"]}</td>'
-            f'<td class="score">{row["max_tfidf"]:.6f}</td><td>{row["mean_tfidf"]:.6f}</td></tr>'
+            f'<td class="score">{term_score(row):.6f}</td><td>{term_tf(row):.6f}</td></tr>'
         )
 
     pages = rank_pages(index, term, limit)

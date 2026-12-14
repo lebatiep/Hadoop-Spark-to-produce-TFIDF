@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="720" viewBox="0 0 1120 720">
+  <rect x="0" y="0" width="1120" height="720" fill="#ffffff"/>
+  <rect x="16" y="16" width="1088" height="688" fill="#ffffff" stroke="#222222" stroke-width="2"/>
+
+  <text x="560" y="48" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="20.5" font-weight="bold" fill="#1b365d">
+    BỨC TRANH TỔNG THỂ ĐƯỜNG ĐI DỮ LIỆU QUA 3 MÁY (CONTROL PLANE vs. DATA PLANE)
+  </text>
+  <text x="560" y="70" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.2" fill="#4b5563">
+    Nét đứt mảnh = Lệnh điều khiển &amp; Metadata nhẹ (KB)  •  Mũi tên đậm = Luồng dữ liệu nặng (HTML / HDFS Block / Shuffle MB)
+  </text>
+
+  <!-- 3 Swimlane Column Headers -->
+  <rect x="44" y="88" width="320" height="580" rx="10" fill="#f8fafc" stroke="#1b365d" stroke-width="1.8"/>
+  <rect x="44" y="88" width="320" height="48" rx="10" fill="#1b365d"/>
+  <text x="204" y="110" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#ffffff">MASTER (100.105.247.90)</text>
+  <text x="204" y="127" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#dbeafe">NameNode + Spark Master/Driver + UI</text>
+
+  <rect x="400" y="88" width="320" height="580" rx="10" fill="#f3faf1" stroke="#1e5622" stroke-width="1.8"/>
+  <rect x="400" y="88" width="320" height="48" rx="10" fill="#2e7d32"/>
+  <text x="560" y="110" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#ffffff">WORKER-TRANG (100.108.154.119)</text>
+  <text x="560" y="127" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#dcfce7">HDFS DataNode 1 + Spark Worker 1</text>
+
+  <rect x="756" y="88" width="320" height="580" rx="10" fill="#f3faf1" stroke="#1e5622" stroke-width="1.8"/>
+  <rect x="756" y="88" width="320" height="48" rx="10" fill="#2e7d32"/>
+  <text x="916" y="110" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14.5" font-weight="bold" fill="#ffffff">WORKER-HAI (100.101.213.97)</text>
+  <text x="916" y="127" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#dcfce7">HDFS DataNode 2 + Spark Worker 2</text>
+
+  <!-- ================= PHASE 1: URL DISPATCH & CRAWL ================= -->
+  <rect x="64" y="152" width="280" height="54" rx="8" fill="#cfe2f3" stroke="#222222" stroke-width="1.4"/>
+  <text x="204" y="175" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">B1. Chia urls_200.txt &amp; Gửi Code</text>
+  <text x="204" y="194" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1b365d">100 URL/máy + --py-files (~45 KB)</text>
+
+  <rect x="420" y="152" width="280" height="54" rx="8" fill="#fce5cd" stroke="#222222" stroke-width="1.4"/>
+  <text x="560" y="175" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Tải 100 bài Wiki + Lọc -95.3% HTML</text>
+  <text x="560" y="194" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#8b0000">80 MB HTML -&gt; 3.73 MB JSONL sạch</text>
+
+  <rect x="776" y="152" width="280" height="54" rx="8" fill="#fce5cd" stroke="#222222" stroke-width="1.4"/>
+  <text x="916" y="175" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Tải 100 bài Wiki + Lọc -95.3% HTML</text>
+  <text x="916" y="194" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#8b0000">80 MB HTML -&gt; 3.74 MB JSONL sạch</text>
+
+  <line x1="344" y1="172" x2="413" y2="172" stroke="#1b365d" stroke-width="1.7" stroke-dasharray="5,3"/><polygon points="419,172 410,176 410,168" fill="#1b365d"/>
+  <path d="M 344,188 L 382,188 L 382,216 L 769,216" fill="none" stroke="#1b365d" stroke-width="1.7" stroke-dasharray="5,3"/><polygon points="775,216 766,220 766,212" fill="#1b365d"/>
+
+  <!-- ================= PHASE 2: HDFS WRITE & MIRROR REPLICATION ================= -->
+  <rect x="64" y="236" width="280" height="54" rx="8" fill="#a8d08d" stroke="#222222" stroke-width="1.4"/>
+  <text x="204" y="259" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">B2. NameNode Cấp Địa Chỉ Block</text>
+  <text x="204" y="278" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1e5622">Chỉ lưu Metadata (0 MB dữ liệu nặng)</text>
+
+  <rect x="420" y="236" width="280" height="54" rx="8" fill="#b6d7a8" stroke="#1e5622" stroke-width="1.5"/>
+  <text x="560" y="259" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">DataNode 1: Ghi &amp; Bơm Bản Sao</text>
+  <text x="560" y="278" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1e5622">Giữ đủ 100% /data/clean (7.47 MB)</text>
+
+  <rect x="776" y="236" width="280" height="54" rx="8" fill="#b6d7a8" stroke="#1e5622" stroke-width="1.5"/>
+  <text x="916" y="259" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">DataNode 2: Ghi &amp; Bơm Bản Sao</text>
+  <text x="916" y="278" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1e5622">Giữ đủ 100% /data/clean (7.47 MB)</text>
+
+  <line x1="700" y1="255" x2="768" y2="255" stroke="#1e5622" stroke-width="2.6"/><polygon points="775,255 765,259.6 765,250.4" fill="#1e5622"/>
+  <line x1="776" y1="273" x2="708" y2="273" stroke="#1e5622" stroke-width="2.6"/><polygon points="701,273 711,277.6 711,268.4" fill="#1e5622"/>
+
+  <!-- ================= PHASE 3: LOCAL TF + COMBINER + SHUFFLE ================= -->
+  <rect x="64" y="320" width="280" height="54" rx="8" fill="#cfe2f3" stroke="#222222" stroke-width="1.4"/>
+  <text x="204" y="343" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">B3. Broadcast(N=200, L_total)</text>
+  <text x="204" y="362" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#1b365d">Truyền (N, L_total) xuống 2 máy 1 lần</text>
+
+  <rect x="420" y="320" width="280" height="54" rx="8" fill="#f4cccc" stroke="#222222" stroke-width="1.4"/>
+  <text x="560" y="343" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Đọc Tại Chỗ + Combiner TF_gộp</text>
+  <text x="560" y="362" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#8b0000">Gộp docs tính TF = sum(count)/L_total</text>
+
+  <rect x="776" y="320" width="280" height="54" rx="8" fill="#f4cccc" stroke="#222222" stroke-width="1.4"/>
+  <text x="916" y="343" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">Đọc Tại Chỗ + Combiner TF_gộp</text>
+  <text x="916" y="362" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#8b0000">Gộp docs tính TF = sum(count)/L_total</text>
+
+  <line x1="344" y1="347" x2="413" y2="347" stroke="#1b365d" stroke-width="1.7" stroke-dasharray="5,3"/><polygon points="419,347 410,351 410,343" fill="#1b365d"/>
+  <line x1="700" y1="339" x2="768" y2="339" stroke="#8b0000" stroke-width="2.6"/><polygon points="775,339 765,343.6 765,334.4" fill="#8b0000"/>
+  <line x1="776" y1="357" x2="708" y2="357" stroke="#8b0000" stroke-width="2.6"/><polygon points="701,357 711,361.6 711,352.4" fill="#8b0000"/>
+
+  <!-- ================= PHASE 4: IN-MEMORY CACHE + CO-PARTITIONED JOIN ================= -->
+  <rect x="64" y="404" width="280" height="54" rx="8" fill="#eef4fb" stroke="#1b365d" stroke-width="1.4"/>
+  <text x="204" y="427" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1b365d">B4. Giám Sát Spark DAG (:4040)</text>
+  <text x="204" y="446" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#374151">Nếu Worker 2 sập -&gt; Lệnh Worker 1 bù</text>
+
+  <rect x="420" y="404" width="280" height="54" rx="8" fill="#ffffff" stroke="#1e5622" stroke-width="1.6"/>
+  <text x="560" y="427" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">.cache() RAM: TF_gộp × ln(N/DF)</text>
+  <text x="560" y="446" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" font-weight="bold" fill="#1e5622">0 Byte trộn mạng lần 2 (Nhóm từ Chẵn)</text>
+
+  <rect x="776" y="404" width="280" height="54" rx="8" fill="#ffffff" stroke="#1e5622" stroke-width="1.6"/>
+  <text x="916" y="427" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">.cache() RAM: TF_gộp × ln(N/DF)</text>
+  <text x="916" y="446" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" font-weight="bold" fill="#1e5622">0 Byte trộn mạng lần 2 (Nhóm từ Lẻ)</text>
+
+  <!-- ================= PHASE 5: STAGE 3B MERGE & HDFS PERSIST ================= -->
+  <rect x="420" y="488" width="280" height="54" rx="8" fill="#9fc896" stroke="#1e5622" stroke-width="1.6"/>
+  <text x="560" y="511" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">B5. aggregateByKey -&gt; /merged_tfidf</text>
+  <text x="560" y="530" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111111">Gộp Top-10 bài Wiki • Nhân bản Rep=2</text>
+
+  <rect x="776" y="488" width="280" height="54" rx="8" fill="#9fc896" stroke="#1e5622" stroke-width="1.6"/>
+  <text x="916" y="511" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#111111">B5. aggregateByKey -&gt; /merged_tfidf</text>
+  <text x="916" y="530" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" fill="#111111">Gộp Top-10 bài Wiki • Nhân bản Rep=2</text>
+
+  <line x1="700" y1="507" x2="768" y2="507" stroke="#1e5622" stroke-width="2.4"/><polygon points="775,507 765,511.6 765,502.4" fill="#1e5622"/>
+  <line x1="776" y1="525" x2="708" y2="525" stroke="#1e5622" stroke-width="2.4"/><polygon points="701,525 711,529.6 711,520.4" fill="#1e5622"/>
+
+  <!-- ================= PHASE 6: FINAL INDEX SERVED ON LAPTOP WEB UI ================= -->
+  <rect x="64" y="576" width="280" height="68" rx="8" fill="#fff8f6" stroke="#8b0000" stroke-width="1.8"/>
+  <text x="204" y="601" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" fill="#8b0000">B6. Web Search UI (:8765) Hiển Thị</text>
+  <text x="204" y="621" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.8" fill="#111111">Xếp hạng Merged TF-IDF &amp; Top-10 bài Wiki</text>
+  <text x="204" y="636" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="10.8" fill="#1e5622">Tra cứu tức thì &lt; 1ms trước Giảng viên</text>
+
+  <path d="M 560,542 L 560,610 L 352,610" fill="none" stroke="#1e5622" stroke-width="2.6"/>
+  <polygon points="345,610 355,614.6 355,605.4" fill="#1e5622"/>
+  <rect x="408" y="596" width="236" height="24" rx="6" fill="#ffffff" stroke="#1e5622" stroke-width="1.3"/>
+  <text x="526" y="612" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="11" font-weight="bold" fill="#1e5622">Kéo bộ chỉ mục gọn nhẹ (~12 MB)</text>
+
+  <text x="560" y="692" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="13.5" font-weight="bold" fill="#1b365d">
+    Nguyên Lý Chuẩn Hệ Phân Tán: Tách biệt hoàn toàn Lệnh Điều Khiển trên Laptop Master khỏi Luồng Dữ Liệu Nặng trên 2 Workers!
+  </text>
+</svg>

@@ -1,22 +1,34 @@
-# Scalability & Fault-Tolerance Benchmarks (`docs/slides-diagrams` — Nhat Nguyen & `feat/ui-fault` — Quang)
+# Fault-Tolerance Verification (`feat/ui-fault` — Quang)
 
-- Corpus scaling: `50`, `200`, `500`, `1000` Wikipedia pages (`Serial` vs. `Hadoop MR` vs. `Spark`).
-- Worker scale-out: `1`, `2`, `3`, `4` Spark Workers (`Speedup` & `Parallel Efficiency`).
-- Fault-tolerance tests: Live Spark Worker container kill & HDFS DataNode stop during execution.
+Verifies live resilience of the distributed Wikipedia Pooled / Merged-Document TF-IDF cluster under worker and storage failures:
+- **Live Spark Worker & HDFS DataNode Failure:** Kill one physical Ubuntu Worker (`worker-hai`) or Docker container mid-stage and verify zero data loss via **HDFS 2-way block replication (`dfs.replication = 2`)** + **Spark RDD lineage recomputation**.
+- **Mathematical Equivalence Check:** Compare the fault-run output against a healthy-run output using `tests/verify_consistency.py` (`< 1e-6` tolerance).
 
-## T29 — Spark worker failure
+---
 
-`fault_spark.sh` starts the supplied job, waits until the Spark REST API reports an
-executor on `spark-worker-2` with active tasks, stops that worker immediately, and
-waits for the job to finish. It restores the worker on exit and preserves the job
-log, worker log, executor snapshot, stop time, and restart log in a new directory.
-Run it with Bash, Docker CLI, and Python 3 on the host running the cluster.
+## 1. Multi-Host Ubuntu Cluster Fault-Tolerance Test (`1 Master + 2 Workers`)
 
-1. Run the real TF-IDF job on the agreed 500-document input with all workers up.
-   Save its per-document TF-IDF output to a healthy-run directory.
-2. Run the same job and input through the script with a fresh output path and
-   evidence directory. The following example uses the T21 job with the T17
-   500-page corpus already cleaned and uploaded to HDFS.
+Because `dfs.replication = 2` mirrors 100% of HDFS blocks across **`worker-trang` (`100.108.154.119`)** and **`worker-hai` (`100.101.213.97`)**, stopping one Worker mid-execution automatically triggers:
+1. **HDFS Replica Failover:** NameNode (`master-node:9000`) routes block reads to the surviving replica on `worker-trang` (`:9866`).
+2. **Spark RDD Lineage Recovery:** Spark Driver (`master-node:4040`) detects executor heartbeat timeout on `worker-hai` and reschedules lost partitions onto `worker-trang` (`2 Cores, 1.5 GB RAM`).
+
+```bash
+# On Master WSL2 during an active 200-URL Spark run:
+ssh nephis3@100.101.213.97 "/opt/spark/sbin/stop-worker.sh && /opt/hadoop/bin/hdfs --daemon stop datanode"
+
+# After job finishes cleanly on worker-trang, verify consistency & bring worker-hai back:
+./infra/ubuntu/cluster_ctl.sh start
+./infra/ubuntu/cluster_ctl.sh status
+```
+
+---
+
+## 2. Automated Fault-Injection Script (`T29 — fault_spark.sh`)
+
+`benchmarks/fault_spark.sh` starts a supplied Spark job, polls the Spark REST API until an executor has active tasks, stops a worker mid-flight, waits for Spark lineage recovery to finish, and restores the worker on exit while archiving logs in an evidence directory.
+
+1. Run the TF-IDF job with all workers healthy and save the baseline output.
+2. Run the same job and input through `fault_spark.sh` with a fresh output path and evidence directory:
 
    ```bash
    bash benchmarks/fault_spark.sh /tmp/t29-evidence -- \
@@ -24,34 +36,16 @@ Run it with Bash, Docker CLI, and Python 3 on the host running the cluster.
      /opt/spark/bin/spark-submit --master spark://spark-master:7077 \
      --conf spark.executorEnv.PYTHONPATH=/workspace --conf spark.cores.max=3 \
      /workspace/spark_jobs/tfidf_pipeline.py \
-     --input hdfs://namenode:9000/data/t29_20261208/urls_500_clean.jsonl \
-     --output hdfs://namenode:9000/output/t29_20261208/fault \
-     --partitions 48 --top 0 --keep-ui-sec 70
+     --input hdfs://namenode:9000/data/clean \
+     --output hdfs://namenode:9000/output/t29_fault \
+     --partitions 8 --top 0 --keep-ui-sec 70
    ```
 
-   Use the same inputs and Spark options for the healthy run with a separate
-   output path. The recorded run used Spark 3.5.1 and Python 3.10 on the
-   driver and workers. Point both `PYSPARK_PYTHON` and `PYSPARK_DRIVER_PYTHON`
-   at the installed Python 3.10 interpreter if the image defaults to Python 3.8.
-   `SPARK_UI_URL` defaults to `http://localhost:4040`. Set it to the running driver
-   UI if its port differs. `SPARK_ACTIVE_TIMEOUT` defaults to 120 seconds.
-   Set `PYTHON=python` where Python is installed under that command.
-3. Capture screenshots from Spark UI 8080/4040 showing the lost executor and tasks
-   running again on surviving workers. A successful job exit alone does not prove
-   task recomputation or correct output.
-4. Export both healthy and fault-run per-document outputs as local JSONL files or
-   Spark part directories, then use the T25 verifier to compare every `(term, doc_id)` and score with
-   `python tests/verify_consistency.py FAULT_OUTPUT HEALTHY_OUTPUT --expected-documents 500`.
-   Preserve the comparison log alongside the screenshots in the evidence folder.
+3. Capture screenshots from Spark UI (`:8080` / `:4040`) showing the lost executor and tasks recomputed on the surviving worker.
+4. Compare the healthy output and fault-recovered output using `tests/verify_consistency.py`:
 
-T29 acceptance requires the real 500-page run, the task-rescheduling screenshots,
-and a successful output comparison. A mock test of this script only verifies its
-orchestration. If interrupted, inspect the Spark UI for a surviving application
-and cancel it before retrying. The script preserves existing result directories
-and leaves job output path selection to the supplied command.
+   ```bash
+   python tests/verify_consistency.py FAULT_OUTPUT HEALTHY_OUTPUT
+   ```
 
-The recorded run completed in 33.33 seconds with all workers and 35.39 seconds
-with one worker stopped. Spark retried partition 0 successfully on another
-executor. All 250,479 TF-IDF scores across 500 articles matched exactly.
-See the [Spark UI screenshot](evidence/t29/spark-stage-task-attempts.png) and
-the [comparison log](evidence/t29/consistency.txt).
+The recorded T29 verification completed in `33.33s` with all workers healthy and `35.39s` with one worker killed mid-stage (`+2.06s` recovery overhead), retrying partition `0` cleanly on a surviving executor with **100% score match**. See the [Spark UI screenshot](evidence/t29/spark-stage-task-attempts.png) and [comparison log](evidence/t29/consistency.txt).

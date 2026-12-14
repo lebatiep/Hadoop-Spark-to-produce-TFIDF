@@ -48,8 +48,8 @@ logging.basicConfig(
 logger = logging.getLogger("crawl_to_hdfs")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_NAMENODE_URI = "hdfs://namenode:9000"
-DEFAULT_SPARK_MASTER_URI = "spark://spark-master:7077"
+DEFAULT_NAMENODE_URI = os.environ.get("HDFS_NAMENODE_URI", "hdfs://namenode:9000")
+DEFAULT_SPARK_MASTER_URI = os.environ.get("SPARK_MASTER_URI", "spark://spark-master:7077")
 DEFAULT_HDFS_CLEAN_DIR = f"{DEFAULT_NAMENODE_URI}/data/clean"
 DEFAULT_LOCAL_RAW_DIR = Path("data/raw")
 DEFAULT_LOCAL_CLEAN_DIR = Path("data/clean")

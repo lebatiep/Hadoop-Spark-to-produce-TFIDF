@@ -37,6 +37,9 @@ infra/hadoop_data/
 infra/namenode_data/
 infra/datanode_data/
 
+# Local environment-specific cluster IP override
+infra/ubuntu/cluster.env
+
 # IDEs & OS
 .idea/
 .vscode/

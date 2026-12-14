@@ -29,7 +29,7 @@ Aligned with `infra/docker-compose.yml`, `infra/core-site.xml`, `infra/hdfs-site
 | :--- | :--- | :--- |
 | **HDFS Default FS (RPC)** | `hdfs://namenode:9000` | Configured in `core-site.xml` (`fs.defaultFS`) |
 | **HDFS NameNode Web UI** | `http://localhost:9870` | `dfs.replication = 2` across `datanode1`, `datanode2` |
-| **Spark Master RPC** | `spark://spark-master:7077` | 3 Spark Workers (`1 Core`, `1 GB RAM` each by default) |
+| **Spark Master RPC** | `spark://spark-master:7077` | 2 Spark Workers (`1Master + 2Workers` Ubuntu/Docker cluster) |
 | **Spark Web UIs** | `http://localhost:8080` / `:4040` | `:8080` Master UI, `:4040` Active Application DAG UI |
 | **Container Workspace Mount** | `/workspace` | Project root bind-mounted into `spark-master` & workers |
 | **Mock Local Test Dataset** | `data/mock/mock_clean_10.jsonl` | 10 real cleaned Wikipedia articles for fast unit tests |
@@ -131,76 +131,82 @@ https://en.wikipedia.org/wiki/Apache_Hadoop
 
 ---
 
-### Stage 3A — Per-Document TF-IDF (`TermDocTFIDF` JSONL)
-- **Producers:**
-  - Tiệp (`spark_jobs/tfidf_pipeline.py` — primary distributed Spark engine)
-  - Trang (`baseline/serial_tfidf.py` & `baseline/hadoop_mr/` — baseline engines for speedup & consistency checks)
-- **Consumers:**
-  - Trang (`spark_jobs/merge_tfidf.py` — aggregates per-doc scores into global merged TF-IDF)
-  - Quang (`tests/verify_consistency.py` — asserts `|Spark - Serial| < 1e-6`)
+### Stage 3A — Pooled/Merged-TF × Corpus-IDF Postings (`TermDocTFIDF` JSONL)
+- **Producer:** Tiệp (`spark_jobs/tfidf_pipeline.py` — primary distributed Spark engine)
+- **Consumer:** Trang (`spark_jobs/merge_tfidf.py` — aggregates document postings into global `MergedTermTFIDF`)
 - **HDFS Path:** `hdfs://namenode:9000/output/per_doc_tfidf/`
+
+Following **Dr. Tran Giang Son's Pooled / Merged-Document TF specification**, all $N$ valid cleaned documents are pooled into 1 virtual super-document of total length $L_{\text{total}} = \sum_{d \in D} \text{total\_terms}(d)$ to compute global $\text{TF}_{\text{merged}}(t) = \frac{\sum_d \text{count}(t, d)}{L_{\text{total}}}$, while preserving document boundaries across the $N$ Wikipedia articles for $\text{DF}(t)$, $\text{IDF}(t) = \ln(N / \text{DF}(t))$, and additive per-article contribution $\text{doc\_tfidf}(t, d)$:
 
 | Field | Type | Required | Constraints & Semantics |
 | :--- | :--- | :---: | :--- |
 | `term` | `string` | Yes | Cleaned token $t$ (`len >= 2`, lowercase `[a-z0-9]+`). |
-| `doc_id` | `string` | Yes | Document identifier $d$ in which `term` occurs at least once (`count(t, d) >= 1`). |
-| `tf` | `float` | Yes | Normalized Term Frequency $\text{TF}(t, d) \in (0.0, 1.0]$. |
-| `idf` | `float` | Yes | Natural-log Inverse Document Frequency $\text{IDF}(t) \ge 0.0$. |
-| `tfidf` | `float` | Yes | $\text{TF}(t, d) \times \text{IDF}(t) \ge 0.0$ stored at full `float64` precision. |
+| `doc_id` | `string` | Yes | Document identifier $d$ in which `term` occurs at least once (`doc_count >= 1`). |
+| `doc_count` | `int` | Yes | Occurrences of `term` inside document `doc_id` (`count(t, d) >= 1`). |
+| `count` | `int` | Yes | Pooled corpus occurrences $C(t) = \sum_{d \in D} \text{count}(t, d) \ge 1$. |
+| `total_terms` | `int` | Yes | Total pooled corpus token count $L_{\text{total}} = \sum_{d \in D} \text{total\_terms}(d) \ge 1$. |
+| `tf` | `float` | Yes | Pooled/Merged Term Frequency $\text{TF}_{\text{merged}}(t) = C(t) / L_{\text{total}} \in (0.0, 1.0]$. |
+| `df` | `int` | Yes | Document Frequency $\text{DF}(t) \in [1, N]$. |
+| `idf` | `float` | Yes | Natural-log Inverse Document Frequency $\text{IDF}(t) = \ln(N / \text{DF}(t)) \ge 0.0$. |
+| `tfidf` | `float` | Yes | Global Merged TF-IDF $\text{TF}_{\text{merged}}(t) \times \text{IDF}(t) \ge 0.0$ (`float64`). |
+| `doc_tfidf` | `float` | Yes | Additive article contribution $\frac{\text{doc\_count}}{L_{\text{total}}} \times \text{IDF}(t)$ ($\sum_d \text{doc\_tfidf}(t, d) = \text{tfidf}$). |
 
 > **Intermediate Stage Note (`T10` — `spark_jobs/tf_stage.py`):**  
-> When `tf_stage.py` is invoked standalone for unit testing or modular inspection, it emits JSONL records with schema:  
-> `{"term": "mapreduce", "doc_id": "MapReduce", "count": 120, "total_terms": 2902, "tf": 0.04135079255685734}`  
-> Inside `tfidf_pipeline.py` (`T15`), the `tf_stage` RDD transformation feeds directly in-memory (`.cache()`) into the `DF`/`IDF` join without writing intermediate disk files.
+> When `tf_stage.py` is invoked standalone for unit testing or modular inspection, it pools all documents into 1 virtual corpus and emits JSONL records with schema:  
+> `{"term": "ai", "count": 549, "total_terms": 66153, "tf": 0.008298943358577842}`  
+> Inside `tfidf_pipeline.py` (`T15`), the `tf_stage` RDD transformation feeds directly in-memory (`.partitionBy(P).cache()`) into the `DF`/`IDF` co-partitioned join without writing intermediate disk files.
 
 **Single-Line JSONL Sample (Stage 3A):**
 ```json
-{"term": "mapreduce", "doc_id": "MapReduce", "tf": 0.04135079255685734, "idf": 0.5108256237659907, "tfidf": 0.02112304352840899}
+{"term": "ai", "doc_id": "Artificial_intelligence", "doc_count": 474, "count": 549, "total_terms": 66153, "tf": 0.008298943358577842, "df": 2, "idf": 1.6094379124341003, "tfidf": 0.013356634144380904, "doc_tfidf": 0.011531943774386617}
 ```
 
 ---
 
 ### Stage 3B — Global Merged TF-IDF (`MergedTermTFIDF` JSONL)
 - **Producer:** Trang (`spark_jobs/merge_tfidf.py`)
-- **Consumer:** Quang (`app/search_cli.py`)
+- **Consumers:** Quang (`app/search_cli.py`, `app/web_app.py`)
 - **HDFS Path:** `hdfs://namenode:9000/output/merged_tfidf/`
 
-To merge TF-IDF across all crawled Wikipedia pages into a unified corpus representation, Stage 3B groups all Stage 3A records by `term` across documents and computes global corpus statistics plus a ranked top-document posting list:
+Stage 3B aggregates all Stage 3A postings by `term` using a bounded `aggregateByKey` combiner (keeping only the Top-$K=10$ contributing Wikipedia pages per term) to emit one globally ranked record per vocabulary term:
 
 | Field | Type | Required | Constraints & Semantics |
 | :--- | :--- | :---: | :--- |
 | `term` | `string` | Yes | Unique term $t$ in the global corpus vocabulary (primary key). |
+| `count` | `int` | Yes | Total occurrences $C(t) = \sum_{d \in D} \text{count}(t, d)$ across the pooled corpus. |
+| `total_terms` | `int` | Yes | Total pooled corpus length $L_{\text{total}} = \sum_{d \in D} \text{total\_terms}(d)$. |
+| `tf` | `float` | Yes | Pooled/Merged Term Frequency $\text{TF}_{\text{merged}}(t) = \texttt{count / total\_terms}$ ($\sum_{t \in V} \text{tf} = 1.0$). |
 | `df` | `int` | Yes | Document Frequency $\text{DF}(t) \ge 1$ (number of distinct `doc_id` containing $t$). |
 | `idf` | `float` | Yes | $\ln(N / \text{DF}(t)) \ge 0.0$. Identical across all postings of `term`. |
-| `max_tfidf` | `float` | Yes | $\max_{d : t \in d} \text{TF-IDF}(t, d)$ — peak relevance score of `term` across the corpus. |
-| `mean_tfidf` | `float` | Yes | $\frac{1}{\text{DF}(t)} \sum_{d : t \in d} \text{TF-IDF}(t, d)$ — average TF-IDF across documents containing `term` (self-contained from Stage 3A without re-broadcasting $N$). |
-| `sum_tfidf` | `float` | Optional | $\sum_{d : t \in d} \text{TF-IDF}(t, d)$ — cumulative TF-IDF weight across the corpus (useful for global ranking). |
-| `top_docs` | `list[[str, float]]` | Yes | Up to $K = 10$ pairs `[doc_id, tfidf]` sorted by `tfidf` **descending**, tie-broken by `doc_id` **ascending** (`key=lambda x: (-x[1], x[0])`). |
+| `tfidf` | `float` | Yes | **Primary ranking score:** $\text{Merged\_TFIDF}(t) = \text{TF}_{\text{merged}}(t) \times \text{IDF}(t)$. |
+| `max_tfidf` | `float` | Yes | $\max_{d : t \in d} \text{doc\_tfidf}(t, d)$ — largest single-article contribution (retained for legacy fallback). |
+| `mean_tfidf` | `float` | Yes | $\frac{1}{\text{DF}(t)} \text{Merged\_TFIDF}(t)$ — average article contribution across $\text{DF}(t)$ pages. |
+| `sum_tfidf` | `float` | Yes | $\sum_{d : t \in d} \text{doc\_tfidf}(t, d) = \text{tfidf}$ — equals `tfidf` up to floating-point precision. |
+| `top_docs` | `list[[str, float]]` | Yes | Up to $K = 10$ pairs `[doc_id, doc_tfidf]` sorted by `doc_tfidf` **descending**, tie-broken by `doc_id` **ascending** (`key=lambda x: (-x[1], x[0])`). |
 
-> **Global Ordering:** Stage 3B output partitions are sorted descending by `max_tfidf` (tie-broken ascending by `term`) so CLI/UI inspection immediately surfaces the highest-signal terms.
+> **Global Ordering:** Stage 3B output is sorted descending by `tfidf` (`Merged_TF × IDF`, tie-broken ascending by `term`) so CLI/Web UI immediately surfaces the most characteristic terms of the crawled corpus.
 
 **Single-Line JSONL Sample (Stage 3B):**
 ```json
-{"term": "mapreduce", "df": 6, "idf": 0.5108256237659907, "max_tfidf": 0.02112304352840899, "mean_tfidf": 0.00841920114502131, "sum_tfidf": 0.05051520687012786, "top_docs": [["MapReduce", 0.02112304352840899], ["Apache_Hadoop", 0.01140291827364512]]}
+{"term": "crispr", "count": 288, "total_terms": 66153, "tf": 0.004353544056958868, "df": 1, "idf": 2.302585092994046, "tfidf": 0.010024406875700797, "max_tfidf": 0.010024406875700797, "mean_tfidf": 0.010024406875700797, "sum_tfidf": 0.010024406875700797, "top_docs": [["CRISPR", 0.010024406875700797]]}
 ```
 
 ---
 
 ## 4. Unified Mathematical Specification & Edge-Case Rules
 
-To guarantee that **Apache Spark** (`Tiệp`), **Serial Python** (`Trang`), and **Hadoop Streaming MapReduce** (`Trang`) produce identical numbers within `< 1e-6`, **all three engines must implement the exact equations below** (no smoothing `+1` inside $\ln$, no base-10 $\log_{10}$):
+All Spark stages and verification tests implement **Dr. Tran Giang Son's Pooled / Merged-Document TF-IDF equations** below (no smoothing `+1` inside $\ln$, no base-10 $\log_{10}$):
 
 ### 4.1 Equations
 
-1. **Deduplicated Corpus & Total Document Count ($N$):**
-   - If Stage 2 input contains duplicate `doc_id` lines (e.g., two input URLs redirected to the same article), deduplicate deterministically by keeping the **first occurrence** per `doc_id` (or `reduceByKey(lambda a, _: a)` in Spark).
+1. **Deduplicated Corpus, Document Count ($N$), & Pooled Super-Document Length ($L_{\text{total}}$):**
+   - If Stage 2 input contains duplicate `doc_id` lines (e.g., two input URLs redirected to the same article), deduplicate deterministically by keeping the **first occurrence** per `doc_id` (`reduceByKey(keep_first_doc)` in Spark).
    - Let $D$ be the set of unique non-empty documents:
-     $$N = |D| \ge 1$$
+     $$N = |D| \ge 1, \qquad L_{\text{total}} = \sum_{d \in D} \text{total\_terms}(d) \ge 1$$
 
-2. **Term Frequency ($\text{TF}$):**
-   - For term $t$ occurring $\text{count}(t, d) \ge 1$ times in document $d$:
-     $$\text{TF}(t, d) = \frac{\text{count}(t, d)}{\text{total\_terms}(d)}$$
-   - Always compute `total_terms` as `len(tokens)` (and verify `record["total_terms"] == len(record["tokens"])`).
+2. **Pooled / Merged-Document Term Frequency ($\text{TF}_{\text{merged}}$):**
+   - All $N$ documents are concatenated into 1 virtual document of length $L_{\text{total}}$. For term $t$ with global count $C(t) = \sum_{d \in D} \text{count}(t, d) \ge 1$:
+     $$\text{TF}_{\text{merged}}(t) = \frac{C(t)}{L_{\text{total}}} = \frac{\sum_{d \in D} \text{count}(t, d)}{\sum_{d \in D} \text{total\_terms}(d)}, \qquad \sum_{t \in V} \text{TF}_{\text{merged}}(t) = 1.0$$
 
 3. **Document Frequency ($\text{DF}$):**
    - Number of distinct documents in $D$ containing term $t$ at least once:
@@ -210,23 +216,23 @@ To guarantee that **Apache Spark** (`Tiệp`), **Serial Python** (`Trang`), and 
    - Natural logarithm (base $e$, Python `math.log`):
      $$\text{IDF}(t) = \ln\left(\frac{N}{\text{DF}(t)}\right) = \texttt{math.log(N / df)}$$
 
-5. **Per-Document TF-IDF Score:**
-   $$\text{TF-IDF}(t, d) = \text{TF}(t, d) \times \text{IDF}(t)$$
+5. **Global Merged TF-IDF Score & Additive Per-Article Contribution:**
+   $$\text{Merged\_TFIDF}(t) = \text{TF}_{\text{merged}}(t) \times \text{IDF}(t) = \sum_{d \in D} \underbrace{\left(\frac{\text{count}(t, d)}{L_{\text{total}}} \times \text{IDF}(t)\right)}_{\text{doc\_tfidf}(t, d)}$$
 
 ### 4.2 Edge Cases & Consistency Rules
 
-| Scenario | Required Behavior Across All Engines |
+| Scenario | Required Behavior Across All Modules |
 | :--- | :--- |
-| **Ubiquitous Term ($\text{DF}(t) = N$)** | $\text{IDF}(t) = \ln(1) = 0.0$ and $\text{TF-IDF}(t, d) = 0.0$. **Do NOT drop zero-score terms** from Stage 3A or Stage 3B; keep them so vocabulary size and `(term, doc_id)` key sets match 100% across engines. |
-| **Single-Document Corpus ($N = 1$)** | Every term has $\text{DF}(t) = 1 \implies \text{IDF}(t) = 0.0$, $\text{TF-IDF}(t, d) = 0.0$. Pipeline completes without error. |
-| **Empty Token List (`len(tokens) == 0`)** | Filtered out in Stage 2 (and defensively skipped via `filter(lambda d: len(d["tokens"]) > 0)` when reading in Stage 3) so $N$ only counts valid non-empty documents. |
-| **Consistency Gate (`tests/verify_consistency.py`)** | Checks: (1) exact set equality of `(term, doc_id)` keys between Spark and Serial outputs, and (2) $\max_{(t,d)} \left|\text{TF-IDF}_{\text{Spark}}(t,d) - \text{TF-IDF}_{\text{Serial}}(t,d)\right| < 10^{-6}$. |
+| **Ubiquitous Term ($\text{DF}(t) = N$)** | $\text{IDF}(t) = \ln(1) = 0.0$ and $\text{Merged\_TFIDF}(t) = 0.0$. **Do NOT drop zero-score terms** from Stage 3A or Stage 3B; keep them so $\sum_{t \in V} \text{TF}_{\text{merged}}(t) = 1.0$ and vocabulary sets match 100%. |
+| **Single-Document Corpus ($N = 1$)** | Every term has $\text{DF}(t) = 1 \implies \text{IDF}(t) = 0.0$, $\text{Merged\_TFIDF}(t) = 0.0$. Pipeline completes without error. |
+| **Empty Token List (`len(tokens) == 0`)** | Filtered out in Stage 2 (and defensively skipped when reading in Stage 3) so $N$ and $L_{\text{total}}$ only count valid non-empty documents. |
+| **Oracle Consistency Gate (`tests/test_tfidf_pipeline.py`)** | Checks: (1) exact set equality of `(term, doc_id)` postings and vocabulary $V$, and (2) $\max_{t} \left|\text{TF-IDF}_{\text{Spark}}(t) - \text{TF-IDF}_{\text{Serial}}(t)\right| < 10^{-12}$. |
 
 ---
 
-## 5. Hand-Calculable End-to-End Toy Walkthrough ($N = 2$)
+## 5. Hand-Calculable End-to-End Toy Walkthrough ($N = 2, L_{\text{total}} = 7$)
 
-Every team member can use this 2-document micro-corpus in unit tests (`pytest`) to verify exact numerical behavior.
+Every team member can use this 2-document micro-corpus in unit tests to verify exact numerical behavior.
 
 ### Input (Stage 2 — `CleanDocument` JSONL)
 ```json
@@ -234,33 +240,23 @@ Every team member can use this 2-document micro-corpus in unit tests (`pytest`) 
 {"doc_id": "DocB", "url": "https://en.wikipedia.org/wiki/DocB", "total_terms": 3, "tokens": ["mapreduce", "hdfs", "hadoop"]}
 ```
 
-### Step-by-Step Calculation ($N = 2$, $\ln(2) \approx 0.6931471805599453$, $\ln(1) = 0.0$)
+### Step-by-Step Pooled Calculation ($N = 2$, $L_{\text{total}} = 4 + 3 = 7$, $\ln(2) \approx 0.6931471805599453$, $\ln(1) = 0.0$)
 
-| `term` | `doc_id` | `count` | `total_terms` | `tf` | `df` | `idf = ln(2 / df)` | `tfidf = tf * idf` |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `"spark"` | `"DocA"` | 2 | 4 | `0.5` | 1 | `0.6931471805599453` | `0.34657359027997264` |
-| `"mapreduce"` | `"DocA"` | 1 | 4 | `0.25` | 2 | `0.0` | `0.0` |
-| `"hdfs"` | `"DocA"` | 1 | 4 | `0.25` | 2 | `0.0` | `0.0` |
-| `"mapreduce"` | `"DocB"` | 1 | 3 | `0.3333333333333333` | 2 | `0.0` | `0.0` |
-| `"hdfs"` | `"DocB"` | 1 | 3 | `0.3333333333333333` | 2 | `0.0` | `0.0` |
-| `"hadoop"` | `"DocB"` | 1 | 3 | `0.3333333333333333` | 1 | `0.6931471805599453` | `0.23104906018664842` |
+| `term` | Pooled `count` | `total_terms` ($L_{\text{total}}$) | `tf = count / 7` | `df` | `idf = ln(2 / df)` | `tfidf = tf * idf` | `top_docs` (`[doc_id, doc_tfidf]`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `"spark"` | 2 | 7 | `2/7 ≈ 0.2857142857142857` | 1 | `0.6931471805599453` | `0.1980420515885558` | `[["DocA", 0.1980420515885558]]` |
+| `"hadoop"` | 1 | 7 | `1/7 ≈ 0.14285714285714285` | 1 | `0.6931471805599453` | `0.0990210257942779` | `[["DocB", 0.0990210257942779]]` |
+| `"hdfs"` | 2 | 7 | `2/7 ≈ 0.2857142857142857` | 2 | `0.0` | `0.0` | `[["DocA", 0.0], ["DocB", 0.0]]` |
+| `"mapreduce"` | 2 | 7 | `2/7 ≈ 0.2857142857142857` | 2 | `0.0` | `0.0` | `[["DocA", 0.0], ["DocB", 0.0]]` |
 
-### Expected Output (Stage 3A — `TermDocTFIDF` JSONL)
-```json
-{"term": "spark", "doc_id": "DocA", "tf": 0.5, "idf": 0.6931471805599453, "tfidf": 0.34657359027997264}
-{"term": "hadoop", "doc_id": "DocB", "tf": 0.3333333333333333, "idf": 0.6931471805599453, "tfidf": 0.23104906018664842}
-{"term": "mapreduce", "doc_id": "DocA", "tf": 0.25, "idf": 0.0, "tfidf": 0.0}
-{"term": "mapreduce", "doc_id": "DocB", "tf": 0.3333333333333333, "idf": 0.0, "tfidf": 0.0}
-{"term": "hdfs", "doc_id": "DocA", "tf": 0.25, "idf": 0.0, "tfidf": 0.0}
-{"term": "hdfs", "doc_id": "DocB", "tf": 0.3333333333333333, "idf": 0.0, "tfidf": 0.0}
-```
+*(Check: $\sum_{t \in V} \text{TF}_{\text{merged}}(t) = \frac{2 + 1 + 2 + 2}{7} = \frac{7}{7} = 1.0$.)*
 
 ### Expected Output (Stage 3B — `MergedTermTFIDF` JSONL)
 ```json
-{"term": "spark", "df": 1, "idf": 0.6931471805599453, "max_tfidf": 0.34657359027997264, "mean_tfidf": 0.34657359027997264, "sum_tfidf": 0.34657359027997264, "top_docs": [["DocA", 0.34657359027997264]]}
-{"term": "hadoop", "df": 1, "idf": 0.6931471805599453, "max_tfidf": 0.23104906018664842, "mean_tfidf": 0.23104906018664842, "sum_tfidf": 0.23104906018664842, "top_docs": [["DocB", 0.23104906018664842]]}
-{"term": "hdfs", "df": 2, "idf": 0.0, "max_tfidf": 0.0, "mean_tfidf": 0.0, "sum_tfidf": 0.0, "top_docs": [["DocA", 0.0], ["DocB", 0.0]]}
-{"term": "mapreduce", "df": 2, "idf": 0.0, "max_tfidf": 0.0, "mean_tfidf": 0.0, "sum_tfidf": 0.0, "top_docs": [["DocA", 0.0], ["DocB", 0.0]]}
+{"term": "spark", "count": 2, "total_terms": 7, "tf": 0.2857142857142857, "df": 1, "idf": 0.6931471805599453, "tfidf": 0.1980420515885558, "max_tfidf": 0.1980420515885558, "mean_tfidf": 0.1980420515885558, "sum_tfidf": 0.1980420515885558, "top_docs": [["DocA", 0.1980420515885558]]}
+{"term": "hadoop", "count": 1, "total_terms": 7, "tf": 0.14285714285714285, "df": 1, "idf": 0.6931471805599453, "tfidf": 0.0990210257942779, "max_tfidf": 0.0990210257942779, "mean_tfidf": 0.0990210257942779, "sum_tfidf": 0.0990210257942779, "top_docs": [["DocB", 0.0990210257942779]]}
+{"term": "hdfs", "count": 2, "total_terms": 7, "tf": 0.2857142857142857, "df": 2, "idf": 0.0, "tfidf": 0.0, "max_tfidf": 0.0, "mean_tfidf": 0.0, "sum_tfidf": 0.0, "top_docs": [["DocA", 0.0], ["DocB", 0.0]]}
+{"term": "mapreduce", "count": 2, "total_terms": 7, "tf": 0.2857142857142857, "df": 2, "idf": 0.0, "tfidf": 0.0, "max_tfidf": 0.0, "mean_tfidf": 0.0, "sum_tfidf": 0.0, "top_docs": [["DocA", 0.0], ["DocB", 0.0]]}
 ```
 
 ---
@@ -269,10 +265,10 @@ Every team member can use this 2-document micro-corpus in unit tests (`pytest`) 
 
 | Branch | Owner | Consumes | Produces | Key Contract Verification |
 | :--- | :--- | :--- | :--- | :--- |
-| `feat/infra` | Thượng Hải | `infra/*` | Running HDFS (`:9000`) + Spark (`:7077`) | `./scripts/hdfs_manage.sh init` creates `/data` & `/output` |
+| `feat/infra` | Thượng Hải | `infra/*`, `infra/ubuntu/*` | Running HDFS (`:9000`) + Spark (`:7077`) | `1 Master + 2 Ubuntu Workers` via Tailscale, `dfs.replication=2` |
 | `feat/crawler` | Đoàn Việt | `data/urls/urls_*.txt` | Stage 1 `RawWikiPage` JSONL | `status == 200`, redirect-resolved `doc_id`, no `#fragment` |
 | `feat/parser` | Vũ Huyền | Stage 1 JSONL | Stage 2 `CleanDocument` JSONL | `total_terms == len(tokens) >= 1`, `[a-z0-9]+`, no pure digits |
-| `feat/spark` | Tiệp | Stage 2 JSONL | Stage 3A `TermDocTFIDF` JSONL | `reduceByKey` combiner, `broadcast(N)`, `math.log(N / df)` |
-| `feat/merge` | Trang | Stage 2 & Stage 3A JSONL | Stage 3B `MergedTermTFIDF` + Baselines | `top_docs` sorted `(-tfidf, doc_id)`, `mean_tfidf = sum/df` |
-| `feat/ui-fault` | Quang | Stage 3A & Stage 3B JSONL | CLI Search + Consistency/Fault Reports | `max_abs_diff < 1e-6` vs. `serial_tfidf.py` |
-| `docs/slides-diagrams` | Nhật Nguyễn | All benchmark logs & diagrams | `data/urls/*`, `benchmarks/*`, 20 Slides | Speedup & Efficiency curves match `5_Log_Benchmark` |
+| `feat/spark` | Tiệp | Stage 2 JSONL | Stage 3A `TermDocTFIDF` JSONL | Pooled `TF = count / L_total`, `broadcast(N, L_total)`, `ln(N / df)` |
+| `feat/merge` | Trang | Stage 3A JSONL | Stage 3B `MergedTermTFIDF` JSONL | `tfidf = tf * idf`, `top_docs` sorted `(-doc_tfidf, doc_id)` |
+| `feat/ui-fault` | Quang | Stage 3B JSONL | CLI Search + Web UI (`:8765`) + Failover | Displays `Merged TF-IDF`, `Merged TF`, Top-K Wikipedia links |
+| `docs/slides-diagrams` | Nhật Nguyễn | Architecture & Dataflow SVGs | `data/urls/*`, 14 Slides & Script | Visual dataflow & architecture match `1 Master + 2 Workers` |

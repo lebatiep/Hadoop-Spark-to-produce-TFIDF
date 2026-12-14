@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>USTH Distributed Systems - Bộ Sơ Đồ Kiến Trúc & StarUML (Hadoop Spark TF-IDF)</title>
+  <title>USTH Distributed Systems - Bộ Sơ Đồ Kiến Trúc & StarUML (Hadoop Spark Pooled TF-IDF)</title>
   <script type="module">
     import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
     mermaid.initialize({
@@ -104,13 +104,13 @@
 </head>
 <body>
   <header>
-    <h1>Bộ Sơ Đồ Kiến Trúc & StarUML — Topic 2: Hadoop Spark to Produce TF-IDF</h1>
-    <p>Môn: Distributed Systems (USTH – TS. Trần Giang Sơn) | Công cụ xuất ảnh PNG 3x HD & SVG trực tiếp cho 20 Slides thuyết trình của nhóm 7 người</p>
+    <h1>Bộ Sơ Đồ Kiến Trúc & StarUML — Topic 2: Distributed Wikipedia Crawler & Pooled Merged TF-IDF</h1>
+    <p>Môn: Distributed Systems (USTH – TS. Trần Giang Sơn) | Cụm thật 1 Master Windows/WSL2 + 2 Máy Ubuntu Worker (Tailscale VPN) | Xuất SVG & PNG 3x HD</p>
   </header>
 
   <div class="container">
     <div class="slide-map">
-      <h2>Phân Bổ 20 Slides Thuyết Trình Cho Cả 7 Thành Viên (Cấu Trúc What – Why – How)</h2>
+      <h2>Phân Bổ 15 Slides Thuyết Trình Cho Cả 7 Thành Viên (8 Phút — Cấu Trúc What – Why – How)</h2>
       <table>
         <thead>
           <tr>
@@ -121,14 +121,13 @@
           </tr>
         </thead>
         <tbody>
-          <tr><td><b>Slides 1 – 3</b></td><td><b>WHAT & WHY</b>: Bài toán Merged TF-IDF trên Wikipedia & động lực phân tán</td><td><span class="badge">Nhật Nguyễn</span></td><td>Sơ đồ 3 (Tổng quan luồng End-to-End)</td></tr>
-          <tr><td><b>Slides 4 – 5</b></td><td><b>HOW – Infra & HDFS</b>: Cụm Docker Linux, HDFS Replication & Data Locality</td><td><span class="badge">Thượng Hải</span></td><td>Sơ đồ 1 (Deployment) & Sơ đồ 2 (Component)</td></tr>
-          <tr><td><b>Slides 6 – 7</b></td><td><b>HOW – Ingestion</b>: Distributed Crawler, khử trùng URL & xử lý lỗi mạng</td><td><span class="badge">Đoàn Việt</span></td><td>Sơ đồ 3 (Pha Crawl) & Sơ đồ 4 (Activity Crawler)</td></tr>
-          <tr><td><b>Slides 8 – 9</b></td><td><b>HOW – Preprocessing</b>: Bóc HTML Wikipedia, NLP Tokenizer & Data Contract</td><td><span class="badge">Vũ Huyền</span></td><td>Sơ đồ 5 (Class & Data Schema)</td></tr>
-          <tr><td><b>Slides 10 – 12</b></td><td><b>HOW – Spark Core</b>: Công thức TF-IDF, RDD DAG, Map-side Combiner & Broadcast N</td><td><span class="badge">Tiệp</span></td><td>Sơ đồ 6 (Sequence Spark DAG & Shuffle)</td></tr>
-          <tr><td><b>Slides 13 – 14</b></td><td><b>HOW – Merge & MR vs. Spark</b>: Gộp toàn cục & đối sánh Hadoop MR (3 jobs đĩa) vs Spark</td><td><span class="badge">Trang</span></td><td>Sơ đồ 7 (Hadoop MR Disk vs Spark RAM)</td></tr>
-          <tr><td><b>Slides 15 – 17</b></td><td><b>EVALUATION 1</b>: Consistency (&lt;1e-6), Fault-Tolerance (Kill Worker) & Live Demo</td><td><span class="badge">Quang</span></td><td>Sơ đồ 8 (Sequence Tự phục hồi lỗi) + Video/Live Demo</td></tr>
-          <tr><td><b>Slides 18 – 20</b></td><td><b>EVALUATION 2</b>: Biểu đồ Benchmark (50–1000 trang, 1–4 Workers) & Who Does What</td><td><span class="badge">Nhật Nguyễn</span></td><td>Biểu đồ từ Tab 5 Google Sheet + Bảng 7 người</td></tr>
+          <tr><td><b>Slides 1 – 2</b></td><td><b>WHAT &amp; WHY</b>: Bài toán Pooled / Merged-Document TF-IDF trên 200 bài Wikipedia &amp; phân công 7 thành viên</td><td><span class="badge">Nhật Nguyễn</span></td><td>Sơ đồ 3 (Tổng quan luồng End-to-End)</td></tr>
+          <tr><td><b>Slides 3 – 4</b></td><td><b>HOW – Infra &amp; HDFS</b>: Cụm thật 1 Master + 2 Ubuntu Workers qua Tailscale, HDFS Replication=2 &amp; Data Locality</td><td><span class="badge">Trương Hải</span></td><td>Sơ đồ 1 (Deployment) &amp; Sơ đồ 2 (Component)</td></tr>
+          <tr><td><b>Slides 5 – 6</b></td><td><b>HOW – Ingestion</b>: Distributed Crawler, khử trùng URL (200 -&gt; 198 bài) &amp; Exponential Backoff</td><td><span class="badge">Đoàn Việt</span></td><td>Sơ đồ 3 (Pha Crawl) &amp; Sơ đồ 4 (Activity Crawler)</td></tr>
+          <tr><td><b>Slides 7 – 8</b></td><td><b>HOW – Preprocessing</b>: Bóc HTML Wikipedia, NLP Tokenizer (226 stopwords) &amp; Data Contract JSONL</td><td><span class="badge">Vũ Huyền</span></td><td>Sơ đồ 5 (Class &amp; Data Schema)</td></tr>
+          <tr><td><b>Slides 9 – 11</b></td><td><b>HOW – Spark Core</b>: Công thức Pooled TF_merged(t) = sum count / L_total, Broadcast(N, L_total) &amp; Shuffle DF(t)</td><td><span class="badge">Lê Bá Tiệp</span></td><td>Sơ đồ 6 (Sequence Spark DAG &amp; Shuffle)</td></tr>
+          <tr><td><b>Slides 12 – 13</b></td><td><b>HOW – Global Merge &amp; MR vs. Spark</b>: Gộp 26,055 từ vựng &amp; đối sánh Hadoop MR (6 lượt I/O đĩa) vs Spark RAM</td><td><span class="badge">Trang</span></td><td>Sơ đồ 7 (Hadoop MR Disk vs Spark RAM)</td></tr>
+          <tr><td><b>Slides 14 – 15</b></td><td><b>VERIFICATION &amp; LIVE DEMO</b>: Consistency (&lt;1e-6), Fault-Tolerance (Sập Worker) &amp; Web Search UI (:8765)</td><td><span class="badge">Quang &amp; Nhật Nguyễn</span></td><td>Sơ đồ 8 (Sequence Tự phục hồi lỗi) + Live Demo :8765</td></tr>
         </tbody>
       </table>
     </div>
@@ -137,8 +136,8 @@
     <div class="diagram-card" id="card-1">
       <div class="card-top">
         <div>
-          <h3>1. StarUML Deployment Diagram — Kiến Trúc Cụm Docker HDFS & Spark (Slide 4 – Thượng Hải)</h3>
-          <p>Thể hiện tách biệt Control Plane (NameNode, Spark Master) và Data/Compute Plane đồng vị trí (Data Locality) kèm Replication = 2.</p>
+          <h3>1. StarUML Deployment Diagram — Cụm Thật 1 Master Windows/WSL2 + 2 Ubuntu Workers (Slide 3 – Trương Hải)</h3>
+          <p>Kết nối qua mạng riêng Tailscale WireGuard Mesh (100.x.y.z), nhân bản 100% block HDFS trên cả 2 Worker (dfs.replication = 2).</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-1', '01_Deployment_Cluster')">Tải SVG</button>
@@ -152,46 +151,36 @@ flowchart TB
         Wiki["Wikipedia Servers (HTTPS :443)"]
     end
 
-    subgraph HostCluster["Docker Bridge Network: ds-cluster-net (Linux / WSL2 Host)"]
-        subgraph ClientNode["&lt;&lt;device&gt;&gt; Client / Driver Node"]
-            CLI["&lt;&lt;artifact&gt;&gt; run_pipeline.sh &amp; urls.txt"]
-            Driver["&lt;&lt;executionEnvironment&gt;&gt; Spark Driver (PySpark)"]
-            QueryUI["&lt;&lt;artifact&gt;&gt; Search CLI / Web UI (:8501)"]
+    subgraph Tailnet["Tailscale WireGuard Mesh VPN (100.x.y.z — Encrypted Peer-to-Peer)"]
+        subgraph MasterHost["&lt;&lt;device&gt;&gt; Master Node: Laptop Windows + WSL2 Ubuntu (100.105.247.90 / master-node)"]
+            Bridge["wsl_tailscale_bridge.py (TCP Forwarder)"]
+            CLI["&lt;&lt;artifact&gt;&gt; run_pipeline.sh --mode ubuntu &amp; urls_200.txt"]
+            NN["&lt;&lt;executionEnvironment&gt;&gt; HDFS NameNode (:9870 UI / :9000 RPC)"]
+            SM["&lt;&lt;executionEnvironment&gt;&gt; Spark Master &amp; Driver (:8080 / :7077 / :4040)"]
+            QueryUI["&lt;&lt;artifact&gt;&gt; Web Search UI (:8765) &amp; CLI"]
         end
 
-        subgraph ControlPlane["Control Plane Containers"]
-            NN["&lt;&lt;executionEnvironment&gt;&gt; HDFS NameNode (:9870 UI / :9000 IPC)"]
-            SM["&lt;&lt;executionEnvironment&gt;&gt; Spark Master (:8080 UI / :7077 RPC)"]
-        end
-
-        subgraph DataPlane["Scale-out Worker Nodes (Co-located Compute + Storage for Data Locality)"]
-            subgraph W1["&lt;&lt;device&gt;&gt; Worker Container 1"]
-                SW1["Spark Worker 1 (Executor)"]
-                DN1["HDFS DataNode 1 (B1, B2)"]
+        subgraph DataPlane["2 Physical / VM Ubuntu Worker Nodes (4 Cores, 3.0 GB Executor RAM, 8 Partitions)"]
+            subgraph W1["&lt;&lt;device&gt;&gt; Worker 1: worker-trang (100.108.154.119, user)"]
+                SW1["Spark Worker 1 (2 Cores, 1.5 GB RAM — P0..P3)"]
+                DN1["HDFS DataNode 1 (:9866 — Full Replica 1/2)"]
             end
-            subgraph W2["&lt;&lt;device&gt;&gt; Worker Container 2"]
-                SW2["Spark Worker 2 (Executor)"]
-                DN2["HDFS DataNode 2 (B2, B3)"]
-            end
-            subgraph W3["&lt;&lt;device&gt;&gt; Worker Container 3"]
-                SW3["Spark Worker 3 (Executor)"]
-                DN3["HDFS DataNode 3 (B1, B3)"]
+            subgraph W2["&lt;&lt;device&gt;&gt; Worker 2: worker-hai (100.101.213.97, nephis3)"]
+                SW2["Spark Worker 2 (2 Cores, 1.5 GB RAM — P4..P7)"]
+                DN2["HDFS DataNode 2 (:9876 — Full Replica 2/2)"]
             end
         end
     end
 
-    CLI --> Driver
-    Driver -- "Submit DAG (:7077)" --> SM
-    Driver -- "Metadata (:9000)" --> NN
-    SM -- "Schedule Tasks" --> SW1 & SW2 & SW3
-    NN -- "Heartbeat &amp; Repl=2" --> DN1 & DN2 & DN3
-    SW1 & SW2 & SW3 -- "Parallel HTTPS GET" --> Wiki
-    SW1 <-->|"Data Locality"| DN1
-    SW2 <-->|"Data Locality"| DN2
-    SW3 <-->|"Data Locality"| DN3
-    DN1 <-->|"Block Replication"| DN2
-    DN2 <-->|"Block Replication"| DN3
-    QueryUI -- "Read /output/merged_tfidf" --> NN
+    CLI --> SM
+    Bridge -. "Expose :9000,:9870,:7077,:8080,:8765" .- NN & SM & QueryUI
+    SM -- "Schedule 8 RDD Partitions (:7077)" --> SW1 & SW2
+    NN -- "Heartbeat &amp; dfs.replication=2 (:9000)" --> DN1 & DN2
+    SW1 & SW2 -- "Parallel HTTPS GET" --> Wiki
+    SW1 <-->|"NODE_LOCAL Read"| DN1
+    SW2 <-->|"NODE_LOCAL Read"| DN2
+    DN1 <-->|"2-Way HDFS Block Pipeline"| DN2
+    QueryUI -- "Read /output/merged_tfidf (26,055 terms)" --> NN
         </pre>
       </div>
     </div>
@@ -200,8 +189,8 @@ flowchart TB
     <div class="diagram-card" id="card-2">
       <div class="card-top">
         <div>
-          <h3>2. StarUML Component Diagram — Kiến Trúc Phân Tầng Phần Mềm (Slide 5 – Thượng Hải & Nhật Nguyễn)</h3>
-          <p>Chia hệ thống thành 4 Subsystems độc lập khớp với phân công 7 thành viên và hỗ trợ cắm thêm bộ đối chứng Serial / Hadoop MR.</p>
+          <h3>2. StarUML Component Diagram — Kiến Trúc Phân Tầng Phần Mềm (Slide 4 – Trương Hải &amp; Nhật Nguyễn)</h3>
+          <p>Chia hệ thống thành 4 Subsystems độc lập khớp với phân công 7 thành viên và bộ đối chứng Serial / Hadoop MR.</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-2', '02_Component_Architecture')">Tải SVG</button>
@@ -212,39 +201,39 @@ flowchart TB
         <pre class="mermaid">
 flowchart LR
     subgraph IngestionPkg["Ingestion &amp; Preprocessing (Đoàn Việt, Vũ Huyền)"]
-        Dedup["URL Deduplicator"]
+        Dedup["URL Deduplicator (200 -&gt; 198)"]
         Crawler["Distributed Wiki Crawler"]
         Cleaner["HTML Parser &amp; NLP Tokenizer"]
         Dedup --> Crawler --> Cleaner
     end
 
-    subgraph StoragePkg["Distributed Storage (Thượng Hải)"]
-        HDFS["HDFS Storage Layer (/data/clean &amp; /output/merged)"]
+    subgraph StoragePkg["Distributed Storage (Trương Hải)"]
+        HDFS["Multi-Host HDFS (/data/clean &amp; /output/merged_tfidf, repl=2)"]
     end
 
-    subgraph ComputePkg["TF-IDF Compute Engines (Tiệp, Trang)"]
-        SparkEng["Spark RDD/DAG TF-IDF Engine"]
-        Merger["Global TF-IDF Merger"]
-        BaselineMR["Hadoop 3-Job MR Baseline"]
-        BaselineSer["Serial Baseline Engine"]
+    subgraph ComputePkg["Pooled TF-IDF Compute Engines (Lê Bá Tiệp, Trang)"]
+        SparkEng["Spark RDD Pooled TF-IDF Engine (tf_stage + tfidf_pipeline)"]
+        Merger["Global Merged TF-IDF Engine (merge_tfidf)"]
+        BaselineMR["Hadoop 3-Job MR Reference"]
+        BaselineSer["Serial Reference Engine"]
         SparkEng --> Merger
     end
 
-    subgraph AppPkg["Verification, Search &amp; Benchmark (Quang, Nhật Nguyễn)"]
+    subgraph AppPkg["Verification &amp; Search UI (Quang, Nhật Nguyễn)"]
         Verify["Consistency Verifier (&lt;1e-6)"]
-        SearchApp["Search CLI / Web UI"]
-        Bench["Benchmark Suite"]
+        SearchApp["Web Search UI (:8765) &amp; CLI"]
+        FaultTest["Fault-Tolerance Verifier"]
     end
 
     Cleaner -- "CleanDocument JSONL" --> HDFS
-    HDFS -- "Input Splits" --> SparkEng
+    HDFS -- "8 Input Splits (NODE_LOCAL)" --> SparkEng
     HDFS -- "Input Splits" --> BaselineMR
     HDFS -- "JSONL Stream" --> BaselineSer
-    Merger -- "MergedTermTFIDF" --> HDFS
+    Merger -- "MergedTermTFIDF (26,055 terms)" --> HDFS
     HDFS --> SearchApp
     Merger --> Verify
     BaselineSer --> Verify
-    SparkEng & BaselineMR & BaselineSer --> Bench
+    SparkEng --> FaultTest
         </pre>
       </div>
     </div>
@@ -253,8 +242,8 @@ flowchart LR
     <div class="diagram-card" id="card-3">
       <div class="card-top">
         <div>
-          <h3>3. StarUML Sequence Diagram 1 — Luồng Thực Thi Toàn Trình End-to-End (Slide 3 & Slide 6 – Nhật Nguyễn & Đoàn Việt)</h3>
-          <p>Từ urls.txt -> Crawl song song có Retry -> Lưu HDFS Replication -> Spark TF-IDF -> Hợp nhất toàn cục -> Truy vấn từ khóa.</p>
+          <h3>3. StarUML Sequence Diagram 1 — Luồng Thực Thi Toàn Trình End-to-End (Slide 2 &amp; Slide 5 – Nhật Nguyễn &amp; Đoàn Việt)</h3>
+          <p>Từ urls_200.txt -&gt; Crawl song song trên 2 Workers -&gt; Ghi HDFS (repl=2) -&gt; Pooled Spark TF-IDF -&gt; Gộp 26,055 từ -&gt; Truy vấn :8765.</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-3', '03_Sequence_End_To_End')">Tải SVG</button>
@@ -266,60 +255,58 @@ flowchart LR
 sequenceDiagram
     autonumber
     actor User as User / CLI
-    participant Driver as :SparkDriver
-    participant Crawler as :CrawlerWorkers
+    participant Driver as :SparkDriver (master-node)
+    participant Crawler as :SparkWorkers (trang &amp; hai)
     participant Wiki as :WikipediaServer
-    participant NN as :HDFSNameNode
-    participant DN as :HDFSDataNodes
-    participant Exec as :SparkExecutors
-    participant UI as :SearchApp
+    participant NN as :HDFSNameNode (:9000)
+    participant DN as :DataNodes (:9866 &amp; :9876)
+    participant UI as :WebSearchUI (:8765)
 
-    User->>Driver: submitPipeline("urls.txt")
+    User->>Driver: run_pipeline.sh --mode ubuntu --urls urls_200.txt
     activate Driver
-    Driver->>Driver: canonicalizeAndDeduplicateURLs()
-    Driver->>Crawler: parallelizeURLs(uniqueURLs, k slices)
+    Driver->>Driver: canonicalizeAndDeduplicateURLs() [200 -&gt; 198 unique]
+    Driver->>Crawler: sc.parallelize(198 URLs, 8 slices)
     activate Crawler
 
-    par Parallel Distributed Crawling
+    par Parallel Distributed Crawling on worker-trang &amp; worker-hai
         loop For each URL in Partition
-            Crawler->>Wiki: GET /wiki/{slug} (User-Agent, timeout=10s)
+            Crawler->>Wiki: GET /wiki/{slug} (User-Agent, timeout=15s)
             alt HTTP 200 OK
                 Wiki-->>Crawler: rawHTML
                 Crawler->>Crawler: parseMainContentAndTokenize()
             else HTTP 429 / Timeout
                 Wiki-->>Crawler: Transient Network Error
                 Crawler->>Crawler: exponentialBackoffRetry(max=3)
-            else HTTP 404 Invalid
-                Wiki-->>Crawler: 404 Not Found
-                Crawler->>Crawler: skipAndLog()
             end
         end
     end
 
-    Crawler->>NN: allocateBlocks("/data/clean", repl=2)
-    NN-->>Crawler: DataNode locations
-    Crawler->>DN: writeCleanDocumentBlocks(JSONL)
-    DN-->>Crawler: ackReplicated
+    Crawler->>NN: create("/data/clean/part-*", repl=2)
+    NN-->>Crawler: Pipeline [worker-trang:9866, worker-hai:9876]
+    Crawler->>DN: writeCleanDocumentBlocks(JSONL, 224,967 tokens)
+    DN-->>Crawler: ackReplicated (Live_repl=2)
     deactivate Crawler
 
     Driver->>NN: getBlockLocations("/data/clean")
-    NN-->>Driver: hostMap (Data Locality)
-    Driver->>Exec: launchSparkTFIDFDAG()
-    activate Exec
-    Exec->>DN: readLocalBlocks()
-    DN-->>Exec: CleanDocument stream
-    Exec->>Exec: computeTF -> Broadcast(N) -> Shuffle DF -> computeIDF
-    Exec->>Exec: mergeGlobalTFIDF()
-    Exec->>DN: save("/output/merged_tfidf")
-    DN-->>Exec: ackPersisted
-    Exec-->>Driver: jobSuccess
-    deactivate Exec
+    NN-->>Driver: NODE_LOCAL hostMap
+    Driver->>Crawler: launchPooledSparkTFIDFDAG()
+    activate Crawler
+    Crawler->>DN: readLocalBlocks()
+    DN-->>Crawler: 198 CleanDocument records
+    Crawler->>Driver: sum(N=198, L_total=224,967)
+    Driver->>Crawler: sc.broadcast(N=198, L_total=224,967)
+    Crawler->>Crawler: shuffle DF(t) -&gt; IDF(t)=ln(N/DF) -&gt; doc_tfidf=(c/L_total)*IDF
+    Crawler->>Crawler: aggregateByKey -&gt; Merged_TFIDF(t) = TF_merged(t) * IDF(t)
+    Crawler->>DN: save("/output/merged_tfidf", 26,055 terms)
+    DN-->>Crawler: ackPersisted (repl=2)
+    Crawler-->>Driver: jobSuccess (130s total E2E)
+    deactivate Crawler
     Driver-->>User: pipelineCompleted()
     deactivate Driver
 
-    User->>UI: searchKeyword("mapreduce")
+    User->>UI: GET /api/search?q=quantum
     UI->>DN: read("/output/merged_tfidf")
-    DN-->>UI: rankedPages + globalScore
+    DN-->>UI: merged_tfidf=0.005356 + Top-10 Wikipedia URLs
     UI-->>User: displayResults()
         </pre>
       </div>
@@ -329,8 +316,8 @@ sequenceDiagram
     <div class="diagram-card" id="card-4">
       <div class="card-top">
         <div>
-          <h3>4. StarUML Activity Diagram — Distributed Crawler & Làm Sạch HTML (Slide 7 – Đoàn Việt)</h3>
-          <p>Xử lý 7 Common Network Mistakes: chuẩn hóa chống trùng URL, timeout, exponential backoff và lọc bỏ nhiễu HTML sớm.</p>
+          <h3>4. StarUML Activity Diagram — Distributed Crawler &amp; Làm Sạch HTML (Slide 6 – Đoàn Việt)</h3>
+          <p>Chuẩn hóa chống trùng URL, timeout, exponential backoff và lọc bỏ nhiễu HTML Wikipedia + 226 stopwords.</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-4', '04_Activity_Crawler_Cleaner')">Tải SVG</button>
@@ -340,25 +327,25 @@ sequenceDiagram
       <div class="canvas-wrap">
         <pre class="mermaid">
 flowchart TD
-    Start(["Start: Input urls.txt"]) --> ReadURLs["Driver: Đọc danh sách URL &amp; bỏ dòng trống"]
-    ReadURLs --> Norm["Chuẩn hóa URL (bỏ #anchor, chuẩn hóa slug)"]
-    Norm --> Dedup["Khử trùng lặp URL (Distinct Set)"]
-    Dedup --> Dist["Spark parallelize() chia đều URL về k Workers"]
+    Start(["Start: Input urls_200.txt"]) --> ReadURLs["Driver: Đọc danh sách URL &amp; bỏ dòng trống"]
+    ReadURLs --> Norm["Chuẩn hóa URL (bỏ #anchor, chuẩn hóa slug /wiki/)"]
+    Norm --> Dedup["Khử trùng lặp URL (200 -&gt; 198 URL duy nhất)"]
+    Dedup --> Dist["Spark parallelize() chia 8 slices về worker-trang &amp; worker-hai"]
 
-    Dist --> Fetch["Worker: HTTPS GET (Wikimedia User-Agent, timeout=10s)"]
+    Dist --> Fetch["Worker: HTTPS GET (Wikimedia User-Agent, timeout=15s)"]
     Fetch --> CheckCode{"HTTP Status?"}
 
-    CheckCode -- "200 OK" --> Parse["BeautifulSoup: Tách #mw-content-text, bỏ infobox/menu/script/[1]"]
+    CheckCode -- "200 OK" --> Parse["BeautifulSoup: Tách #mw-content-text, bỏ infobox/navbox/script/[1]"]
     CheckCode -- "429 / 5xx / Timeout" --> RetryCheck{"Retries &lt; 3?"}
     RetryCheck -- "Có" --> Backoff["Exponential Backoff (1s, 2s, 4s)"] --> Fetch
     RetryCheck -- "Không" --> LogErr["Ghi log URL lỗi &amp; bỏ qua an toàn"] --> EndPart(["Kết thúc URL"])
     CheckCode -- "404 / Khác" --> LogErr
 
-    Parse --> Tokenize["Lowercase + Regex [a-z0-9] + Lọc Stopwords"]
+    Parse --> Tokenize["Lowercase + Regex [a-z0-9]+ + Lọc 226 Stopwords (pkgutil)"]
     Tokenize --> ValidDoc{"total_terms &gt; 0?"}
     ValidDoc -- "Không" --> LogErr
-    ValidDoc -- "Có" --> WriteHDFS["Ghi CleanDocument JSONL vào HDFS (Replication=2)"]
-    WriteHDFS --> EndNode(["Sẵn sàng cho Spark TF-IDF Engine"])
+    ValidDoc -- "Có" --> WriteHDFS["Ghi CleanDocument JSONL vào HDFS /data/clean (Replication=2)"]
+    WriteHDFS --> EndNode(["Sẵn sàng cho Spark Pooled TF-IDF Engine"])
         </pre>
       </div>
     </div>
@@ -367,8 +354,8 @@ flowchart TD
     <div class="diagram-card" id="card-5">
       <div class="card-top">
         <div>
-          <h3>5. StarUML Class Diagram — Mô Hình Lớp & Data Contract (Slide 8 & Slide 9 – Vũ Huyền)</h3>
-          <p>Định nghĩa rõ cấu trúc thực thể dữ liệu qua từng chặng và interface chung ITFIDFEngine cho Spark, Hadoop MR và Serial.</p>
+          <h3>5. StarUML Class Diagram — Mô Hình Lớp &amp; Data Contract Pooled TF-IDF (Slide 7 &amp; Slide 8 – Vũ Huyền)</h3>
+          <p>Chuẩn hóa schema JSONL xuyên suốt 3 tầng: CleanDocument -&gt; TermDocContribution (/output/per_doc_tfidf) -&gt; MergedTermTFIDF (/output/merged_tfidf).</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-5', '05_Class_Data_Contract')">Tải SVG</button>
@@ -391,33 +378,42 @@ classDiagram
         +List~String~ tokens
         +toJsonLine() String
     }
-    class TermDocTFIDF {
+    class TermDocContribution {
         +String term
         +String docId
-        +double tf
+        +String url
+        +int count
+        +int totalTerms
+        +int corpusTotalTerms
+        +int docCount
+        +int df
+        +double pooledTf
         +double idf
-        +double tfidf
+        +double docTfidf
     }
     class MergedTermTFIDF {
         +String term
+        +double mergedTf
+        +double mergedTfidf
+        +int totalCount
+        +int corpusTotalTerms
         +int docFrequency
         +double idf
-        +double maxTfidf
-        +double meanTfidf
+        +double maxDocTfidf
         +List~DocScorePair~ topDocs
     }
     class ITFIDFEngine {
         &lt;&lt;interface&gt;&gt;
-        +computePerDocTFIDF(String inputPath) List~TermDocTFIDF~
+        +computePooledContributions(String inputPath) List~TermDocContribution~
         +computeMergedTFIDF(String inputPath, String outputPath) void
     }
-    class SparkTFIDFEngine {
+    class SparkPooledTFIDFEngine {
         -SparkContext sc
         -int numPartitions
     }
     class HadoopMRTFIDFEngine {
         +runJob1WordCount() void
-        +runJob2DocLengthTF() void
+        +runJob2CorpusSizeAndTF() void
         +runJob3IdfAndMerge() void
     }
     class SerialTFIDFEngine
@@ -428,19 +424,19 @@ classDiagram
         +transform(RawWikiPage raw) CleanDocument
     }
     class ConsistencyVerifier {
-        +assertEquivalent(List~TermDocTFIDF~ sparkOut, List~TermDocTFIDF~ serialOut) boolean
+        +assertEquivalent(List~MergedTermTFIDF~ sparkOut, List~MergedTermTFIDF~ serialOut) boolean
     }
 
     DistributedWikiCrawler ..> RawWikiPage : creates
     WikiTextPreprocessor ..> RawWikiPage : consumes
     WikiTextPreprocessor ..> CleanDocument : produces
-    ITFIDFEngine <|.. SparkTFIDFEngine
+    ITFIDFEngine <|.. SparkPooledTFIDFEngine
     ITFIDFEngine <|.. HadoopMRTFIDFEngine
     ITFIDFEngine <|.. SerialTFIDFEngine
     ITFIDFEngine ..> CleanDocument : reads
-    ITFIDFEngine ..> TermDocTFIDF : computes
-    SparkTFIDFEngine ..> MergedTermTFIDF : aggregates
-    ConsistencyVerifier ..> TermDocTFIDF : compares
+    ITFIDFEngine ..> TermDocContribution : computes
+    SparkPooledTFIDFEngine ..> MergedTermTFIDF : aggregates
+    ConsistencyVerifier ..> MergedTermTFIDF : compares
         </pre>
       </div>
     </div>
@@ -449,8 +445,8 @@ classDiagram
     <div class="diagram-card" id="card-6">
       <div class="card-top">
         <div>
-          <h3>6. StarUML Sequence Diagram 2 — Lõi Spark TF-IDF DAG, Combiner & Shuffle (Slide 11 & 12 – Tiệp)</h3>
-          <p>Chi tiết cách Spark giữ RDD trên RAM (.cache()), gộp cục bộ bằng Combiner, phát Broadcast(N) và đồng bộ tại Shuffle Barrier.</p>
+          <h3>6. StarUML Sequence Diagram 2 — Lõi Spark Pooled TF-IDF DAG, Broadcast(N, L_total) &amp; Shuffle (Slide 9–11 – Lê Bá Tiệp)</h3>
+          <p>Gộp toàn bộ N=198 bài thành 1 siêu văn bản (L_total=224,967) để tính TF_merged(t), giữ nguyên ranh giới bài cho DF(t) &amp; Top-10 links.</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-6', '06_Sequence_Spark_DAG')">Tải SVG</button>
@@ -461,42 +457,40 @@ classDiagram
         <pre class="mermaid">
 sequenceDiagram
     autonumber
-    participant Driver as :SparkDriver (DAGScheduler)
-    participant Ex1 as :Executor_1 (RAM Partition 0)
-    participant Ex2 as :Executor_2 (RAM Partition 1)
-    participant Shuf as :ShuffleManager
-    participant HDFS as :HDFSStorage
+    participant Driver as :SparkDriver (master-node)
+    participant Ex1 as :worker-trang (Partitions 0..3)
+    participant Ex2 as :worker-hai (Partitions 4..7)
+    participant Shuf as :HashPartitioner(8)
+    participant HDFS as :HDFS (repl=2)
 
-    Driver->>Ex1: Stage 1: Read Local Split 0 &amp; Parse JSONL
-    Driver->>Ex2: Stage 1: Read Local Split 1 &amp; Parse JSONL
-    HDFS-->>Ex1: CleanDocument batch 0
-    HDFS-->>Ex2: CleanDocument batch 1
+    Driver->>Ex1: Stage 1: Read Local HDFS Splits (P0..P3)
+    Driver->>Ex2: Stage 1: Read Local HDFS Splits (P4..P7)
+    HDFS-->>Ex1: CleanDocument stream
+    HDFS-->>Ex2: CleanDocument stream
 
-    Note over Ex1,Ex2: Narrow Transformation + Map-side Combiner in RAM
-    Ex1->>Ex1: flatMap -> local reduceByKey -> TF(t, d) -> .cache()
-    Ex2->>Ex2: flatMap -> local reduceByKey -> TF(t, d) -> .cache()
+    Note over Ex1,Ex2: Map-side Combiner in Python Collections Counter + .cache()
+    Ex1->>Ex1: Counter(tokens) -&gt; (term, (doc_id, count, L_d, url)) .cache()
+    Ex2->>Ex2: Counter(tokens) -&gt; (term, (doc_id, count, L_d, url)) .cache()
 
-    Driver->>Ex1: Action: countDistinctDocs()
-    Driver->>Ex2: Action: countDistinctDocs()
-    Ex1-->>Driver: count_0
-    Ex2-->>Driver: count_1
-    Driver->>Ex1: broadcast(N = count_0 + count_1)
-    Driver->>Ex2: broadcast(N = count_0 + count_1)
+    Driver->>Ex1: Action: aggregate (N_part, L_part)
+    Driver->>Ex2: Action: aggregate (N_part, L_part)
+    Ex1-->>Driver: (N_1, L_1)
+    Ex2-->>Driver: (N_2, L_2)
+    Driver->>Ex1: sc.broadcast(N=198, L_total=224,967)
+    Driver->>Ex2: sc.broadcast(N=198, L_total=224,967)
 
-    Note over Ex1,Shuf: Stage 2: Shuffle Barrier for Global DF(t) Consistency
-    Ex1->>Shuf: emit distinct (term, 1) per doc
-    Ex2->>Shuf: emit distinct (term, 1) per doc
-    Shuf-->>Ex1: grouped DF(t) -> IDF(t) = ln(N / DF(t)) [Range A]
-    Shuf-->>Ex2: grouped DF(t) -> IDF(t) = ln(N / DF(t)) [Range B]
+    Note over Ex1,Shuf: Stage 2: Co-Partitioned Shuffle for Global DF(t) &amp; IDF(t)
+    Ex1->>Shuf: reduceByKey(DF) on HashPartitioner(8)
+    Ex2->>Shuf: reduceByKey(DF) on HashPartitioner(8)
+    Shuf-->>Ex1: DF(t) -&gt; IDF(t) = ln(198 / DF(t)) [0-shuffle local join!]
+    Shuf-->>Ex2: DF(t) -&gt; IDF(t) = ln(198 / DF(t)) [0-shuffle local join!]
 
-    Note over Ex1,Ex2: Stage 3: Co-partitioned Join &amp; Global Merged TF-IDF
-    Ex1->>Shuf: partition cached TF(t, d) by term
-    Ex2->>Shuf: partition cached TF(t, d) by term
-    Shuf-->>Ex1: join(TF, IDF) -> aggregate Merged TF-IDF [Range A]
-    Shuf-->>Ex2: join(TF, IDF) -> aggregate Merged TF-IDF [Range B]
+    Note over Ex1,Ex2: Stage 3: Additive doc_tfidf &amp; Global Pooled Merged TF-IDF
+    Ex1->>Ex1: doc_tfidf = (count / 224,967) * IDF(t) -&gt; aggregateByKey(Top-10)
+    Ex2->>Ex2: doc_tfidf = (count / 224,967) * IDF(t) -&gt; aggregateByKey(Top-10)
 
-    Ex1->>HDFS: write("/output/merged_tfidf/part-00000")
-    Ex2->>HDFS: write("/output/merged_tfidf/part-00001")
+    Ex1->>HDFS: write("/output/merged_tfidf/part-00000..00003")
+    Ex2->>HDFS: write("/output/merged_tfidf/part-00004..00007")
         </pre>
       </div>
     </div>
@@ -505,8 +499,8 @@ sequenceDiagram
     <div class="diagram-card" id="card-7">
       <div class="card-top">
         <div>
-          <h3>7. Sơ Đồ Đối Sánh Hadoop MapReduce (3 Jobs Đĩa) vs. Apache Spark (RAM DAG) (Slide 13 & 14 – Trang)</h3>
-          <p>Giải thích trực quan lý do Spark nhanh vượt trội: loại bỏ 2 lần ghi/đọc trung gian xuống ổ đĩa HDFS giữa 3 chặng tính TF-IDF.</p>
+          <h3>7. Sơ Đồ Đối Sánh Hadoop MapReduce (3 Jobs Đĩa) vs. Apache Spark (RAM DAG) (Slide 12 &amp; 13 – Trang)</h3>
+          <p>Giải thích lý do Spark nhanh vượt trội: loại bỏ 4 lượt ghi/đọc trung gian xuống ổ đĩa HDFS giữa 3 chặng tính Pooled TF-IDF.</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-7', '07_HadoopMR_vs_Spark_Comparison')">Tải SVG</button>
@@ -516,22 +510,22 @@ sequenceDiagram
       <div class="canvas-wrap">
         <pre class="mermaid">
 flowchart TB
-    subgraph HadoopMR["Hadoop MapReduce Truyền Thống (3 Jobs Nối Tiếp - Nghẽn Disk I/O)"]
+    subgraph HadoopMR["Hadoop MapReduce Truyền Thống (3 Jobs Nối Tiếp — 6 Lượt Đọc/Ghi Đĩa HDFS)"]
         direction LR
-        H_In[("HDFS: Clean Docs")] --> MR1["Job 1: Đếm (term, doc) -&gt; count"]
+        H_In[("HDFS: /data/clean")] --> MR1["Job 1: Đếm (term, doc) -&gt; count(t,d)"]
         MR1 --> H_D1[("Ghi &amp; Đọc Đĩa HDFS Lần 1")]
-        H_D1 --> MR2["Job 2: Tổng từ mỗi doc -&gt; TF(t,d)"]
+        H_D1 --> MR2["Job 2: Cộng L_total &amp; chuẩn hóa count / L_total"]
         MR2 --> H_D2[("Ghi &amp; Đọc Đĩa HDFS Lần 2")]
-        H_D2 --> MR3["Job 3: Đếm DF(t), tính IDF &amp; Merged TF-IDF"]
-        MR3 --> H_Out[("HDFS: Merged Output")]
+        H_D2 --> MR3["Job 3: Đếm DF(t), nhân IDF(t) &amp; gộp TF_merged(t)"]
+        MR3 --> H_Out[("HDFS: Final Output")]
     end
 
-    subgraph SparkDAG["Apache Spark Advanced MapReduce (1 Unified DAG - Giữ Trung Gian Trên RAM)"]
+    subgraph SparkDAG["Apache Spark RDD DAG Của Nhóm (Giữ Trung Gian Trên RAM Của worker-trang &amp; worker-hai)"]
         direction LR
-        S_In[("HDFS: Clean Docs")] --> S1["Stage 1 (RAM): Parse + Combiner TF(t,d) + .cache()"]
-        S1 -- "In-Memory Shuffle" --> S2["Stage 2 (RAM): Broadcast N + ReduceByKey DF(t) &amp; IDF(t)"]
-        S2 -- "RAM Join" --> S3["Stage 3 (RAM): Nhân TF*IDF &amp; Gộp Merged TF-IDF"]
-        S3 --> S_Out[("HDFS: Merged Output (Chỉ ghi đĩa 1 lần cuối)")]
+        S_In[("HDFS: /data/clean")] --> S1["Stage 1 (RAM): Counter(tokens) + partitionBy(8).cache()"]
+        S1 -- "Broadcast(N=198, L=224,967)" --> S2["Stage 2 (RAM): Co-partitioned DF(t), IDF(t) &amp; doc_tfidf"]
+        S2 -- "aggregateByKey (Bounded Top-10 Heap)" --> S3["Stage 3 (RAM): Merged_TFIDF(t) = TF_merged(t) * IDF(t)"]
+        S3 --> S_Out[("HDFS: /output/merged_tfidf (26,055 từ)")]
     end
         </pre>
       </div>
@@ -541,8 +535,8 @@ flowchart TB
     <div class="diagram-card" id="card-8">
       <div class="card-top">
         <div>
-          <h3>8. StarUML Sequence Diagram 3 — Chịu Lỗi & Tự Phục Hồi Khi Sập Worker / DataNode (Slide 16 – Quang)</h3>
-          <p>Minh chứng trực tiếp cho Fault-Tolerance: kết hợp HDFS Block Replication và cơ chế tính lại từ Spark RDD Lineage.</p>
+          <h3>8. StarUML Sequence Diagram 3 — Chịu Lỗi &amp; Tự Phục Hồi Khi Sập worker-hai (Slide 14 – Quang)</h3>
+          <p>Minh chứng Fault-Tolerance trên cụm thật: kết hợp HDFS 2-way Block Mirroring (repl=2) và cơ chế tính lại từ Spark RDD Lineage.</p>
         </div>
         <div class="actions">
           <button class="secondary" onclick="downloadSVG('card-8', '08_Sequence_Fault_Tolerance')">Tải SVG</button>
@@ -553,28 +547,28 @@ flowchart TB
         <pre class="mermaid">
 sequenceDiagram
     autonumber
-    participant Master as :SparkMaster &amp; Driver
-    participant W1 as :Worker_1 (Healthy)
-    participant W2 as :Worker_2 (Crashed!)
-    participant NN as :HDFSNameNode
-    participant DN1 as :DataNode_1 (Replica 1)
+    participant Master as :Master (100.105.247.90)
+    participant W1 as :worker-trang (100.108.154.119)
+    participant W2 as :worker-hai (100.101.213.97)
+    participant NN as :HDFSNameNode (:9000)
+    participant DN1 as :DataNode_trang (:9866)
 
-    Master->>W1: runTask(Stage 2, Partition P1)
-    Master->>W2: runTask(Stage 2, Partition P2)
-    W1-->>Master: heartbeat(OK) + Partition P1 Completed
-    Note over W2: Sự cố: docker stop spark-worker-2 &amp; datanode-2
+    Master->>W1: runTasks(Partitions P0..P3)
+    Master->>W2: runTasks(Partitions P4..P7)
+    W1-->>Master: heartbeat(OK) + P0..P3 Completed
+    Note over W2: Sự cố: Sập Spark Worker 2 &amp; DataNode 2 trên worker-hai
     W2-xMaster: Heartbeat Timeout (Executor Lost!)
 
-    Master->>Master: Tra cứu RDD Lineage Graph cho Partition P2 bị mất
-    Master->>NN: getAliveReplicaLocation(Block_P2)
-    NN-->>Master: DataNode_1 đang giữ bản sao khỏe mạnh của Block_P2
+    Master->>Master: Tra cứu RDD Lineage Graph cho các Partition P4..P7 bị mất
+    Master->>NN: getAliveReplicaLocation(Blocks P4..P7)
+    NN-->>Master: DataNode_trang (:9866) đang giữ 100% bản sao (dfs.replication=2)
 
-    Master->>W1: rescheduleTask(Recompute Partition P2)
-    W1->>DN1: readReplicatedBlock(Block_P2)
-    DN1-->>W1: CleanDocument data for P2
-    W1->>W1: recomputeTF_and_ShuffleDF(P2)
-    W1-->>Master: Partition P2 Completed!
-    Master->>Master: Merge P1 + P2 -&gt; Kết quả cuối nhất quán 100% (0 mất dữ liệu)
+    Master->>W1: rescheduleTasks(Recompute P4..P7 on worker-trang)
+    W1->>DN1: readLocalReplicatedBlocks(P4..P7)
+    DN1-->>W1: CleanDocument JSONL stream
+    W1->>W1: recomputePooledTF_and_IDF(P4..P7)
+    W1-->>Master: Partitions P4..P7 Completed!
+    Master->>Master: Gộp P0..P7 -&gt; 26,055 từ khớp 100% (&lt;1e-6, 0 mất dữ liệu)
         </pre>
       </div>
     </div>

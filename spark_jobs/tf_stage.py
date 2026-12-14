@@ -1,13 +1,22 @@
-"""Stage 3A (Part 1 - Task T10): Distributed Term Frequency TF(t, d) in PySpark.
+"""Stage 3A (Part 1 - Task T10): Pooled / Merged-Document Term Frequency TF(t) in PySpark.
+
+Implements Dr. Tran Giang Son's Merged Corpus Term Frequency specification:
+All valid cleaned Wikipedia documents d_1, ..., d_N are logically concatenated
+into one single merged super-document D_merged of length:
+
+    L_total = sum_{d=1..N} total_terms(d)
+    count(t) = sum_{d=1..N} count(t in d)
+    TF(t)    = count(t) / L_total
 
 Reads Stage 2 CleanDocument JSONL records from HDFS or local storage:
     {"doc_id": "MapReduce", "url": "...", "total_terms": 2902, "tokens": [...]}
 
-Computes normalized Term Frequency using Spark RDD Map-side Combiners (`reduceByKey`):
-    TF(t, d) = count(t, d) / total_terms(d)
+Uses Spark RDD Map-side Combiners (`reduceByKey` on key `term`) + `sc.broadcast(L_total)`
+to aggregate global term counts across all partitions in memory, emitting:
+    {"term": "mapreduce", "count": 412, "total_terms": 66150, "tf": 0.0062282690854119425}
 
-Emits TF JSONL records conforming to docs/data_contract.md:
-    {"term": "mapreduce", "doc_id": "MapReduce", "count": 120, "total_terms": 2902, "tf": 0.04135079255685734}
+Guarantees the probability-simplex invariant over the merged vocabulary V:
+    sum_{t in V} TF(t) == 1.0
 
 Also exposes `load_deduplicated_docs_rdd` and `compute_tf_rdd` for direct in-memory
 chaining inside `spark_jobs/tfidf_pipeline.py` (Task T15).
@@ -18,9 +27,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import operator
 import sys
 import time
-from collections import defaultdict
+from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, Iterator, Tuple
 
@@ -38,9 +48,9 @@ logging.basicConfig(
 )
 logger = logging.getLogger("tf_stage")
 
-# Tuple layout kept flat to minimize Python <-> JVM serialization overhead:
-# (term, doc_id, count_in_doc, total_terms_in_doc, tf_float64)
-TFRecord = Tuple[str, str, int, int, float]
+# Flat tuple layout to minimize Python <-> JVM serialization overhead:
+# (term, global_count_in_merged_corpus, total_corpus_terms, merged_tf_float64)
+TFRecord = Tuple[str, int, int, float]
 
 
 # ============================================================================
@@ -92,46 +102,44 @@ def keep_first_doc(tokens_a: list[str], _tokens_b: list[str]) -> list[str]:
 
 def emit_term_occurrences(
     doc_pair: tuple[str, list[str]],
-) -> Iterator[tuple[tuple[str, str], tuple[int, int]]]:
-    """Map one deduplicated `(doc_id, tokens)` document to `((term, doc_id), (1, total_terms))`."""
-    doc_id, tokens = doc_pair
-    total_terms = len(tokens)
-    if total_terms <= 0:
-        return
-    for term in tokens:
-        yield ((term, doc_id), (1, total_terms))
+) -> Iterator[tuple[str, int]]:
+    """Pre-aggregate one document's tokens and emit `(term, doc_term_count)` pairs.
 
-
-def combine_term_counts(
-    acc_a: tuple[int, int],
-    acc_b: tuple[int, int],
-) -> tuple[int, int]:
-    """Associative & commutative combiner for `reduceByKey`.
-
-    Spark executes this function first inside each Executor's RAM (Map-side Combiner)
-    to sum duplicate `(term, doc_id)` occurrences locally before writing Shuffle blocks,
-    and then across partitions on the Reducer side.
+    Logically concatenates all documents into one merged corpus while collapsing
+    within-document repeats immediately in Python before Spark's `reduceByKey`
+    Map-side Combiner sums counts across all documents in the partition.
     """
-    return (acc_a[0] + acc_b[0], acc_a[1])
+    _doc_id, tokens = doc_pair
+    if not tokens:
+        return
+    for term, count in Counter(tokens).items():
+        yield (term, int(count))
+
+
+def combine_term_counts(count_a: int, count_b: int) -> int:
+    """Associative & commutative combiner summing `count(t)` across the merged corpus."""
+    return int(count_a) + int(count_b)
 
 
 def build_tf_record(
-    combined_item: tuple[tuple[str, str], tuple[int, int]],
+    combined_item: tuple[str, int],
+    total_corpus_terms: int,
 ) -> TFRecord:
-    """Compute IEEE-754 float64 normalized Term Frequency `TF(t, d) = count / total_terms`."""
-    (term, doc_id), (count, total_terms) = combined_item
-    tf_score = float(count) / float(total_terms)
-    return (term, doc_id, count, total_terms, tf_score)
+    """Compute IEEE-754 float64 Merged Term Frequency `TF(t) = global_count / total_corpus_terms`."""
+    if total_corpus_terms <= 0:
+        raise ValueError(f"total_corpus_terms must be >= 1, got {total_corpus_terms}")
+    term, global_count = combined_item
+    tf_score = float(global_count) / float(total_corpus_terms)
+    return (term, int(global_count), int(total_corpus_terms), tf_score)
 
 
 def format_tf_json_line(record: TFRecord) -> str:
     """Serialize a `TFRecord` into a single-line UTF-8 JSON string (full float64 precision)."""
-    term, doc_id, count, total_terms, tf_score = record
+    term, global_count, total_corpus_terms, tf_score = record
     payload = {
         "term": term,
-        "doc_id": doc_id,
-        "count": count,
-        "total_terms": total_terms,
+        "count": global_count,
+        "total_terms": total_corpus_terms,
         "tf": tf_score,
     }
     return json.dumps(payload, ensure_ascii=False)
@@ -143,7 +151,7 @@ def format_tf_json_line(record: TFRecord) -> str:
 
 
 def create_spark_session(
-    app_name: str = "WikiTFIDF-TFStage",
+    app_name: str = "WikiTFIDF-MergedTFStage",
     master: str | None = None,
 ) -> SparkSession:
     """Create or retrieve a configured PySpark `SparkSession`."""
@@ -175,16 +183,18 @@ def load_deduplicated_docs_rdd(
     input_path: str,
     num_partitions: int | None = None,
 ) -> RDD[tuple[str, list[str]]]:
-    """Read Stage 2 CleanDocument JSONL and deduplicate by `doc_id`.
-
-    Guarantees:
-    - Blank lines, malformed JSON, and empty documents (`len(tokens) == 0`) are dropped.
-    - Every `doc_id` appears at most once across the distributed RDD.
-    """
+    """Read Stage 2 CleanDocument JSONL and deduplicate by `doc_id`."""
+    resolved_path = input_path
+    if (
+        "://" not in input_path
+        and not input_path.startswith(("/data/", "/output/"))
+        and Path(input_path).exists()
+    ):
+        resolved_path = Path(input_path).resolve().as_uri()
     raw_lines_rdd = (
-        sc.textFile(input_path, minPartitions=num_partitions)
+        sc.textFile(resolved_path, minPartitions=num_partitions)
         if num_partitions
-        else sc.textFile(input_path)
+        else sc.textFile(resolved_path)
     )
     parsed_docs_rdd = raw_lines_rdd.flatMap(parse_clean_doc_line)
     if num_partitions:
@@ -192,26 +202,50 @@ def load_deduplicated_docs_rdd(
     return parsed_docs_rdd.reduceByKey(keep_first_doc)
 
 
+def compute_corpus_stats(dedup_docs_rdd: RDD[tuple[str, list[str]]]) -> tuple[int, int]:
+    """Compute `(num_docs, total_corpus_terms)` across all deduplicated documents in 1 pass."""
+    if dedup_docs_rdd.isEmpty():
+        return 0, 0
+    num_docs, total_terms = dedup_docs_rdd.map(
+        lambda pair: (1, len(pair[1]))
+    ).reduce(lambda a, b: (a[0] + b[0], a[1] + b[1]))
+    return int(num_docs), int(total_terms)
+
+
 def compute_tf_rdd(
     dedup_docs_rdd: RDD[tuple[str, list[str]]],
+    total_corpus_terms: int | None = None,
     num_partitions: int | None = None,
 ) -> RDD[TFRecord]:
-    """Compute `TF(t, d)` across all documents using Spark `reduceByKey` Map-side Combiner.
+    """Merge all documents into 1 virtual corpus and compute `TF(t) = count(t) / L_total`.
 
-    Input:
-        `dedup_docs_rdd`: RDD of unique `(doc_id, tokens)` pairs.
-    Output:
-        RDD of `(term, doc_id, count, total_terms, tf)` where each `(term, doc_id)` is unique.
+    Uses `reduceByKey(combine_term_counts)` (Map-side Combiner across all docs in
+    each partition) and broadcasts `L_total` (`total_corpus_terms`) to Workers.
     """
-    raw_occurrences_rdd = dedup_docs_rdd.flatMap(emit_term_occurrences)
+    sc = dedup_docs_rdd.context
+    if total_corpus_terms is None:
+        _num_docs, resolved_total = compute_corpus_stats(dedup_docs_rdd)
+    else:
+        resolved_total = int(total_corpus_terms)
+
+    if resolved_total <= 0:
+        return sc.emptyRDD()
+
+    l_bcast = sc.broadcast(resolved_total)
+    bcast_ref = l_bcast
+
+    doc_term_counts_rdd = dedup_docs_rdd.flatMap(emit_term_occurrences)
     if num_partitions:
-        combined_counts_rdd = raw_occurrences_rdd.reduceByKey(
-            combine_term_counts,
+        global_counts_rdd = doc_term_counts_rdd.reduceByKey(
+            operator.add,
             numPartitions=num_partitions,
         )
     else:
-        combined_counts_rdd = raw_occurrences_rdd.reduceByKey(combine_term_counts)
-    return combined_counts_rdd.map(build_tf_record)
+        global_counts_rdd = doc_term_counts_rdd.reduceByKey(operator.add)
+
+    return global_counts_rdd.map(
+        lambda item: build_tf_record(item, bcast_ref.value)
+    )
 
 
 def run_spark_tf_stage(
@@ -222,11 +256,14 @@ def run_spark_tf_stage(
     overwrite: bool = False,
     top_k: int = 10,
 ) -> dict[str, int | float]:
-    """Execute the standalone PySpark Term Frequency job and optionally write JSONL output."""
+    """Execute the standalone PySpark Merged-Document Term Frequency job."""
     start_time = time.perf_counter()
     spark = create_spark_session(master=master)
     sc = spark.sparkContext
     sc.setLogLevel("WARN")
+
+    dedup_docs_rdd = None
+    tf_rdd = None
 
     try:
         logger.info("Reading Stage 2 CleanDocument JSONL from: %s", input_path)
@@ -236,44 +273,41 @@ def run_spark_tf_stage(
             num_partitions=num_partitions,
         ).cache()
 
-        num_docs = dedup_docs_rdd.count()
-        total_raw_tokens = dedup_docs_rdd.map(lambda pair: len(pair[1])).sum()
-
+        num_docs, total_raw_tokens = compute_corpus_stats(dedup_docs_rdd)
         tf_rdd = compute_tf_rdd(
             dedup_docs_rdd,
+            total_corpus_terms=total_raw_tokens,
             num_partitions=num_partitions,
         ).cache()
 
-        unique_term_doc_pairs = tf_rdd.count()
+        unique_terms = int(tf_rdd.count())
         combiner_reduction_pct = (
-            (1.0 - (unique_term_doc_pairs / total_raw_tokens)) * 100.0
+            (1.0 - (unique_terms / total_raw_tokens)) * 100.0
             if total_raw_tokens > 0
             else 0.0
         )
 
         logger.info(
-            "TF Stage Summary | Unique Docs (N): %d | Raw Tokens Mapped: %d | "
-            "Combined (term, doc_id) Pairs: %d (%.1f%% Map-side Reduction)",
+            "Merged-Doc TF Summary | Merged Docs (N): %d | Total Merged Tokens (L): %d | "
+            "Unique Terms (|V|): %d (%.1f%% Map-side Reduction)",
             num_docs,
             total_raw_tokens,
-            unique_term_doc_pairs,
+            unique_terms,
             combiner_reduction_pct,
         )
 
-        if top_k > 0 and unique_term_doc_pairs > 0:
-            # Sort descending by TF, tie-break ascending by (term, doc_id)
+        if top_k > 0 and unique_terms > 0:
             top_records = tf_rdd.takeOrdered(
                 top_k,
-                key=lambda rec: (-rec[4], rec[0], rec[1]),
+                key=lambda rec: (-rec[3], rec[0]),
             )
-            logger.info("Top %d (term, doc_id) entries by TF score:", len(top_records))
-            for rank, (term, doc_id, count, total_terms, tf_val) in enumerate(
+            logger.info("Top %d terms in merged super-document by TF(t):", len(top_records))
+            for rank, (term, count, total_terms, tf_val) in enumerate(
                 top_records, start=1
             ):
                 logger.info(
-                    "  #%02d | doc=%-22s | term=%-16s | count=%4d / %-5d | tf=%.6f",
+                    "  #%02d | term=%-18s | global_count=%5d / %-7d | merged_tf=%.6f",
                     rank,
-                    doc_id,
                     term,
                     count,
                     total_terms,
@@ -284,18 +318,22 @@ def run_spark_tf_stage(
             if overwrite:
                 delete_output_path_if_exists(sc, output_path)
             tf_rdd.map(format_tf_json_line).saveAsTextFile(output_path)
-            logger.info("Saved TF JSONL partitions to: %s", output_path)
+            logger.info("Saved Merged TF JSONL partitions to: %s", output_path)
 
         elapsed = time.perf_counter() - start_time
-        logger.info("Completed PySpark TF Stage in %.2fs", elapsed)
+        logger.info("Completed PySpark Merged TF Stage in %.2fs", elapsed)
         return {
             "num_docs": int(num_docs),
             "total_raw_tokens": int(total_raw_tokens),
-            "unique_term_doc_pairs": int(unique_term_doc_pairs),
+            "unique_terms": int(unique_terms),
             "combiner_reduction_pct": float(combiner_reduction_pct),
             "elapsed_sec": float(elapsed),
         }
     finally:
+        if tf_rdd is not None:
+            tf_rdd.unpersist()
+        if dedup_docs_rdd is not None:
+            dedup_docs_rdd.unpersist()
         spark.stop()
 
 
@@ -317,7 +355,7 @@ def simulate_tf_pipeline_in_memory(
         for i in range(max(1, num_simulated_partitions))
     ]
 
-    # Step 1: Parse & Map-side deduplicate doc_id per partition, then shuffle-reduce
+    # Step 1: Parse & deduplicate doc_id across partitions
     global_docs: dict[str, list[str]] = {}
     for part in partitions:
         local_docs: dict[str, list[str]] = {}
@@ -333,105 +371,101 @@ def simulate_tf_pipeline_in_memory(
             else:
                 global_docs[doc_id] = tokens
 
-    # Distribute unique documents across simulated Executor partitions
+    if not global_docs:
+        return []
+
+    # Total length L_total of all documents merged into 1 super-document
+    total_corpus_terms = sum(len(tokens) for tokens in global_docs.values())
+    if total_corpus_terms <= 0:
+        return []
+
     doc_items = list(global_docs.items())
     doc_partitions = [
         doc_items[i::num_simulated_partitions]
         for i in range(max(1, num_simulated_partitions))
     ]
 
-    # Step 2: Emit raw occurrences & run Map-side Combiner inside each partition
-    map_combined_partitions: list[dict[tuple[str, str], tuple[int, int]]] = []
+    # Step 2: Emit term counts & run Map-side Combiner across all docs inside each partition
+    map_combined_partitions: list[dict[str, int]] = []
     for doc_part in doc_partitions:
-        local_combiner: dict[tuple[str, str], tuple[int, int]] = {}
+        local_combiner: dict[str, int] = {}
         for doc_pair in doc_part:
-            for key, val in emit_term_occurrences(doc_pair):
-                if key in local_combiner:
-                    local_combiner[key] = combine_term_counts(local_combiner[key], val)
+            for term, cnt in emit_term_occurrences(doc_pair):
+                if term in local_combiner:
+                    local_combiner[term] = combine_term_counts(local_combiner[term], cnt)
                 else:
-                    local_combiner[key] = val
+                    local_combiner[term] = cnt
         map_combined_partitions.append(local_combiner)
 
     # Step 3: Shuffle & Reducer aggregation across partitions
-    global_combined: dict[tuple[str, str], tuple[int, int]] = {}
+    global_combined: dict[str, int] = {}
     for local_combiner in map_combined_partitions:
-        for key, val in local_combiner.items():
-            if key in global_combined:
-                global_combined[key] = combine_term_counts(global_combined[key], val)
+        for term, cnt in local_combiner.items():
+            if term in global_combined:
+                global_combined[term] = combine_term_counts(global_combined[term], cnt)
             else:
-                global_combined[key] = val
+                global_combined[term] = cnt
 
-    # Step 4: Normalize into TFRecord tuples sorted deterministically
-    records = [build_tf_record(item) for item in global_combined.items()]
-    records.sort(key=lambda rec: (-rec[4], rec[0], rec[1]))
+    # Step 4: Normalize by merged corpus size L_total and sort deterministically
+    records = [
+        build_tf_record(item, total_corpus_terms)
+        for item in global_combined.items()
+    ]
+    records.sort(key=lambda rec: (-rec[3], rec[0]))
     return records
 
 
 def run_self_test() -> None:
-    """Verify T10 against the N=2 Data Contract toy walkthrough and mock_clean_10.jsonl."""
+    """Verify T10 Merged-Document TF against N=2 Toy Corpus and mock_clean_10.jsonl."""
     toy_lines = [
         '{"doc_id": "DocA", "url": "https://en.wikipedia.org/wiki/DocA", "total_terms": 4, "tokens": ["spark", "mapreduce", "spark", "hdfs"]}',
         '{"doc_id": "DocB", "url": "https://en.wikipedia.org/wiki/DocB", "total_terms": 3, "tokens": ["mapreduce", "hdfs", "hadoop"]}',
-        # Duplicate doc_id should be ignored deterministically by keep_first_doc
+        # Duplicate doc_id ignored deterministically
         '{"doc_id": "DocA", "url": "https://en.wikipedia.org/wiki/DocA", "total_terms": 1, "tokens": ["corrupted"]}',
-        # Empty document should be skipped safely without ZeroDivisionError
+        # Empty document skipped safely
         '{"doc_id": "EmptyDoc", "url": "https://en.wikipedia.org/wiki/Empty", "total_terms": 0, "tokens": []}',
     ]
 
+    # Merged doc has L_total = 4 + 3 = 7 tokens:
+    # spark=2/7, mapreduce=2/7, hdfs=2/7, hadoop=1/7
     records = simulate_tf_pipeline_in_memory(toy_lines, num_simulated_partitions=2)
-    by_key = {(rec[0], rec[1]): rec for rec in records}
+    by_term = {rec[0]: rec for rec in records}
 
-    assert len(by_key) == 6, f"Expected 6 unique (term, doc_id) pairs, got {len(by_key)}"
-    assert abs(by_key[("spark", "DocA")][4] - 0.5) < 1e-12
-    assert abs(by_key[("mapreduce", "DocA")][4] - 0.25) < 1e-12
-    assert abs(by_key[("hdfs", "DocA")][4] - 0.25) < 1e-12
-    assert abs(by_key[("mapreduce", "DocB")][4] - (1.0 / 3.0)) < 1e-12
-    assert abs(by_key[("hdfs", "DocB")][4] - (1.0 / 3.0)) < 1e-12
-    assert abs(by_key[("hadoop", "DocB")][4] - (1.0 / 3.0)) < 1e-12
+    assert len(by_term) == 4, f"Expected 4 unique merged terms, got {len(by_term)}"
+    assert by_term["spark"][1:3] == (2, 7) and abs(by_term["spark"][3] - (2.0 / 7.0)) < 1e-15
+    assert by_term["mapreduce"][1:3] == (2, 7) and abs(by_term["mapreduce"][3] - (2.0 / 7.0)) < 1e-15
+    assert by_term["hdfs"][1:3] == (2, 7) and abs(by_term["hdfs"][3] - (2.0 / 7.0)) < 1e-15
+    assert by_term["hadoop"][1:3] == (1, 7) and abs(by_term["hadoop"][3] - (1.0 / 7.0)) < 1e-15
 
-    # Verify sum of TF across each document equals 1.0
-    sums_by_doc: dict[str, float] = defaultdict(float)
-    for _term, doc_id, _cnt, _tot, tf_val in records:
-        sums_by_doc[doc_id] += tf_val
-    for doc_id, tf_sum in sums_by_doc.items():
-        assert abs(tf_sum - 1.0) < 1e-12, f"TF sum for {doc_id} != 1.0: {tf_sum}"
-
-    logger.info("Toy Corpus (N=2) Data Contract check: PASSED")
+    total_tf_sum = sum(rec[3] for rec in records)
+    assert abs(total_tf_sum - 1.0) < 1e-15, f"Merged TF sum != 1.0: {total_tf_sum}"
+    logger.info("Toy Corpus (N=2 merged into L=7 tokens) check: PASSED")
 
     mock_path = Path(__file__).resolve().parents[1] / "data" / "mock" / "mock_clean_10.jsonl"
     if mock_path.exists():
         mock_lines = mock_path.read_text(encoding="utf-8").splitlines()
         mock_records = simulate_tf_pipeline_in_memory(mock_lines, num_simulated_partitions=3)
-        mock_sums: dict[str, float] = defaultdict(float)
-        raw_tokens_total = 0
-        seen_docs: set[str] = set()
-        for _term, doc_id, cnt, _tot, tf_val in mock_records:
-            mock_sums[doc_id] += tf_val
-            raw_tokens_total += cnt
-            seen_docs.add(doc_id)
+        raw_tokens_total = sum(rec[1] for rec in mock_records)
+        merged_tf_sum = sum(rec[3] for rec in mock_records)
 
-        assert len(seen_docs) == 10, f"Expected 10 docs in mock_clean_10.jsonl, got {len(seen_docs)}"
-        for doc_id, tf_sum in mock_sums.items():
-            assert abs(tf_sum - 1.0) < 1e-12, f"TF sum for {doc_id} != 1.0: {tf_sum}"
-
+        assert abs(merged_tf_sum - 1.0) < 1e-12, f"Merged TF sum != 1.0: {merged_tf_sum}"
         reduction = (1.0 - len(mock_records) / raw_tokens_total) * 100.0
         logger.info(
-            "mock_clean_10.jsonl check: PASSED | Docs=%d | RawTokens=%d | "
-            "CombinedPairs=%d (%.1f%% Map-side Combiner reduction)",
-            len(seen_docs),
+            "mock_clean_10.jsonl Merged-Doc TF check: PASSED | TotalTokens(L)=%d | "
+            "UniqueTerms(|V|)=%d (%.1f%% Combiner reduction) | Sum(TF)=%.12f",
             raw_tokens_total,
             len(mock_records),
             reduction,
+            merged_tf_sum,
         )
-        for rank, rec in enumerate(mock_records[:10], start=1):
+        for rank, (term, cnt, tot, tf_val) in enumerate(mock_records[:10], start=1):
             logger.info(
-                "  #%02d | doc=%-28s | term=%-16s | count=%4d / %-5d | tf=%.6f",
+                "  #%02d | term=%-18s | count=%5d / %-6d | merged_tf=%.6f",
                 rank,
-                rec[1],
-                rec[0],
-                rec[2],
-                rec[3],
-                rec[4],
+                term,
+                cnt,
+                tot,
+                tf_val,
             )
 
 
@@ -442,25 +476,25 @@ def run_self_test() -> None:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Task T10: Compute per-document Term Frequency TF(t, d) in PySpark."
+        description="Task T10: Merge all documents into 1 corpus and compute TF(t) in PySpark."
     )
     parser.add_argument(
         "--input",
         type=str,
         default="data/mock/mock_clean_10.jsonl",
-        help="Input Stage 2 CleanDocument JSONL path (local or hdfs://namenode:9000/data/clean/).",
+        help="Input Stage 2 CleanDocument JSONL path (local or hdfs://master-node:9000/data/clean/).",
     )
     parser.add_argument(
         "--output",
         type=str,
         default=None,
-        help="Optional output directory (Spark) or .jsonl file (local mode) for TF JSONL records.",
+        help="Optional output directory (Spark) or .jsonl file (local mode) for Merged TF JSONL.",
     )
     parser.add_argument(
         "--master",
         type=str,
         default=None,
-        help="Optional Spark master URI override (e.g., 'local[*]' or 'spark://spark-master:7077').",
+        help="Optional Spark master URI override (e.g., 'local[*]' or 'spark://master-node:7077').",
     )
     parser.add_argument(
         "--partitions",
@@ -472,7 +506,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--top",
         type=int,
         default=10,
-        help="Log top-K (term, doc_id) pairs ranked by TF (0 to disable).",
+        help="Log top-K terms ranked by Merged TF (0 to disable).",
     )
     parser.add_argument(
         "--overwrite",
@@ -488,7 +522,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--self-test",
         action="store_true",
-        help="Run built-in Data Contract & mock_clean_10.jsonl verification suite.",
+        help="Run built-in Merged-Doc TF verification suite.",
     )
     return parser.parse_args(argv)
 
@@ -511,10 +545,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.engine == "spark" and not has_pyspark:
         logger.error(
             "PySpark is not installed in this Python environment. "
-            "Run inside the Spark Docker container via:\n"
-            "  docker exec spark-master /opt/spark/bin/spark-submit "
-            "--master spark://spark-master:7077 /workspace/spark_jobs/tf_stage.py "
-            "--input /workspace/data/mock/mock_clean_10.jsonl"
+            "Run on the Spark Master node via:\n"
+            "  /opt/spark/bin/spark-submit --master spark://master-node:7077 "
+            "spark_jobs/tf_stage.py --input hdfs://master-node:9000/data/clean"
         )
         return 1
 
@@ -529,9 +562,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    # Fallback: args.engine == "local" or PySpark unavailable on host OS
     logger.info(
-        "PySpark not found in host Python; running pure-Python Map-side Combiner simulator on %s",
+        "PySpark not found in host Python; running pure-Python Merged-Doc TF simulator on %s",
         args.input,
     )
     input_file = Path(args.input)
@@ -542,16 +574,15 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.top > 0:
-        logger.info("Top %d (term, doc_id) entries by TF score:", min(args.top, len(records)))
-        for rank, rec in enumerate(records[: args.top], start=1):
+        logger.info("Top %d terms in merged corpus by TF(t):", min(args.top, len(records)))
+        for rank, (term, cnt, tot, tf_val) in enumerate(records[: args.top], start=1):
             logger.info(
-                "  #%02d | doc=%-28s | term=%-16s | count=%4d / %-5d | tf=%.6f",
+                "  #%02d | term=%-18s | count=%5d / %-6d | merged_tf=%.6f",
                 rank,
-                rec[1],
-                rec[0],
-                rec[2],
-                rec[3],
-                rec[4],
+                term,
+                cnt,
+                tot,
+                tf_val,
             )
 
     if args.output:
@@ -564,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
         with out_path.open("w", encoding="utf-8", newline="\n") as out_f:
             for rec in records:
                 out_f.write(format_tf_json_line(rec) + "\n")
-        logger.info("Wrote %d TF JSONL lines to %s", len(records), out_path)
+        logger.info("Wrote %d Merged TF JSONL lines to %s", len(records), out_path)
 
     return 0
 

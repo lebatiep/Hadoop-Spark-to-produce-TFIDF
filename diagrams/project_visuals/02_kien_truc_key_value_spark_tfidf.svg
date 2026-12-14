@@ -8,8 +8,8 @@
 
   <!-- Legend Box -->
   <rect x="135" y="66" width="850" height="38" fill="#f9fbfd" stroke="#222222" stroke-width="1.4"/>
-  <text x="560" y="90" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13.5" font-weight="bold" fill="#111111">
-    t = term ("mpi", "spark")  |  d = doc_id ("Apache_Spark")  |  L = total_terms(d)  |  N = 200 (Broadcast)
+  <text x="560" y="90" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">
+    t = term ("ai", "spark")  |  L_total = sum(|d|) (Gộp toàn bộ Docs)  |  (N, L_total) = Broadcast
   </text>
 
   <!-- Row 1: 3 HDFS Splits -->
@@ -51,18 +51,18 @@
   <!-- Fan-out (Key, Value) pairs emitted after Combiner & to_term_keyed_tf -->
   <line x1="185.0" y1="308.0" x2="143.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="138.0,354.0 141.9,343.7 148.4,350.3" fill="#1f2937"/>
   <line x1="235.0" y1="308.0" x2="277.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="282.0,354.0 271.6,350.3 278.1,343.7" fill="#1f2937"/>
-  <text x="135" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, (dA, tf))</text>
-  <text x="285" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, (dA, tf))</text>
+  <text x="135" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, count_A)</text>
+  <text x="285" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, count_A)</text>
 
   <line x1="535.0" y1="308.0" x2="493.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="488.0,354.0 491.9,343.7 498.4,350.3" fill="#1f2937"/>
   <line x1="585.0" y1="308.0" x2="627.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="632.0,354.0 621.6,350.3 628.1,343.7" fill="#1f2937"/>
-  <text x="485" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, (dB, tf))</text>
-  <text x="635" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, (dB, tf))</text>
+  <text x="485" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, count_B)</text>
+  <text x="635" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, count_B)</text>
 
   <line x1="885.0" y1="308.0" x2="843.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="838.0,354.0 841.9,343.7 848.4,350.3" fill="#1f2937"/>
   <line x1="935.0" y1="308.0" x2="977.0" y2="349.1" stroke="#1f2937" stroke-width="1.9"/><polygon points="982.0,354.0 971.6,350.3 978.1,343.7" fill="#1f2937"/>
-  <text x="835" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, (dC, tf))</text>
-  <text x="985" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, (dC, tf))</text>
+  <text x="835" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(t1, count_C)</text>
+  <text x="985" y="376" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(tk, count_C)</text>
 
   <!-- Arrows converging into Shuffle & PartitionBy Bar -->
   <line x1="138.0" y1="384.0" x2="243.6" y2="429.2" stroke="#1f2937" stroke-width="1.9"/><polygon points="250.0,432.0 239.0,432.3 242.6,423.8" fill="#1f2937"/>
@@ -74,8 +74,8 @@
 
   <!-- Row 3: Wide Shuffle and Sort / PartitionBy + Cache Bar -->
   <rect x="85" y="434" width="950" height="56" rx="10" fill="#b6d7a8" stroke="#222222" stroke-width="1.8"/>
-  <text x="560" y="458" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16.5" font-weight="bold" fill="#111111">
-    Shuffle &amp; PartitionBy(term, P=6) + .cache() trên RAM  •  Nhận sc.broadcast(N = 200)
+  <text x="560" y="458" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
+    Shuffle &amp; PartitionBy(term, P=2×Cores) + .cache() trên RAM  •  sc.broadcast(N, L_total)
   </text>
   <text x="560" y="479" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">
     Giảm 61.04% gói tin mạng (705,421 tokens -&gt; 274,854 cặp) • Gom mọi bài chứa cùng từ t về cùng Worker
@@ -90,16 +90,16 @@
   <text x="328" y="568" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
     Reduce 1: IDF &amp; Co-partitioned Join (Stage 3A)
   </text>
-  <text x="328" y="591" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">
-    IDF(t) = ln(N / DF(t))  •  Join(TF, IDF) ngay trên RAM
+  <text x="328" y="591" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">
+    TF_gộp = sum(c)/L_total • IDF = ln(N/DF) • Join
   </text>
 
   <rect x="588" y="542" width="426" height="62" fill="#b6d7a8" stroke="#222222" stroke-width="1.6"/>
   <text x="801" y="568" text-anchor="middle" font-family="Segoe UI, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#111111">
     Reduce 2: AggregateByKey Merged (Stage 3B)
   </text>
-  <text x="801" y="591" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12.5" fill="#1f2937">
-    merge_tfidf.py  •  Gộp max, mean, sum &amp; Top-10 Wiki Pages
+  <text x="801" y="591" text-anchor="middle" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1f2937">
+    merge_tfidf.py • Merged_TFIDF = TF_gộp × IDF + Top-10
   </text>
 
   <!-- Horizontal link Stage 3A -> Stage 3B -->
@@ -111,6 +111,6 @@
   <text x="314" y="658" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="12" fill="#1b365d">/output/per_doc_tfidf (274,854 dòng)</text>
 
   <line x1="801.0" y1="604.0" x2="801.0" y2="665.0" stroke="#1f2937" stroke-width="1.9"/><polygon points="801.0,672.0 796.4,662.0 805.6,662.0" fill="#1f2937"/>
-  <text x="787" y="638" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="13" font-weight="bold" fill="#111111">(term, df, max_tfidf, top_docs)</text>
+  <text x="787" y="638" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="12.5" font-weight="bold" fill="#111111">(term, count, tf, df, tfidf, top_docs)</text>
   <text x="787" y="658" text-anchor="end" font-family="Consolas, Courier New, monospace" font-size="12" fill="#8b0000">/output/merged_tfidf (47,808 từ vựng)</text>
 </svg>
